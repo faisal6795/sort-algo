@@ -1,38 +1,100 @@
-<div class="navbar">
-  <div class="heading">Sorting Algorithm</div>
-  <div class="main-content">
-    <div class="change-size">
-      <label for="size">Size</label>
-      <input
-        #size
-        id="size"
-        type="range"
-        min="4"
-        max="84"
-        [value]="values().length"
-        (input)="resize(size.value)"
-      />
-    </div>
-    <div class="algo-name">
-      @for (algorithm of algorithms; track $index) {
-        <button
-          type="button"
-          class="algo"
-          [class.selected]="selected() === $index"
-          (click)="selected.set($index)"
-        >
-          {{ algorithm.name }}
-        </button>
-      }
-    </div>
+<header>
+  <h1>Sorting Algorithm</h1>
+  <fieldset>
+    <legend>Mode</legend>
+    <label>
+      <input type="radio" name="mode" [checked]="!racing()" (change)="setRacing(false)" />
+      <span>Single</span>
+    </label>
+    <label>
+      <input type="radio" name="mode" [checked]="racing()" (change)="setRacing(true)" />
+      <span>Race</span>
+    </label>
+  </fieldset>
+</header>
+
+<div class="setup">
+  <fieldset>
+    <legend>{{ racing() ? 'Algorithms, 2 to ' + maxRacers : 'Algorithm' }}</legend>
+    @for (algorithm of algorithms; track algorithm.id) {
+      <label>
+        <input
+          [type]="racing() ? 'checkbox' : 'radio'"
+          name="algorithm"
+          [checked]="selected().includes(algorithm.id)"
+          [disabled]="locked(algorithm.id)"
+          (change)="choose(algorithm.id)"
+        />
+        <span>{{ algorithm.name }}</span>
+      </label>
+    }
+  </fieldset>
+
+  <div class="data">
+    <label>
+      Numbers
+      <select #source (change)="newData($any(source.value))">
+        @for (option of presets; track option.id) {
+          <option [value]="option.id" [selected]="preset() === option.id">{{ option.name }}</option>
+        }
+        <option value="custom" [selected]="preset() === 'custom'">Your own</option>
+      </select>
+    </label>
+    @if (preset() === 'custom') {
+      <form (submit)="$event.preventDefault(); useCustom(custom.value)">
+        <label>
+          Your numbers
+          <input
+            #custom
+            type="text"
+            autocomplete="off"
+            [value]="values().join(', ')"
+            [attr.aria-invalid]="!!customError()"
+            aria-describedby="custom-error"
+          />
+        </label>
+        <button type="submit">Use numbers</button>
+        <p id="custom-error" class="error" role="alert">{{ customError() }}</p>
+      </form>
+    } @else {
+      <label>
+        How many: {{ values().length }}
+        <input
+          #size
+          type="range"
+          [min]="minSize"
+          [max]="maxSize"
+          [value]="values().length"
+          (input)="resize(+size.value)"
+        />
+      </label>
+      <button type="button" (click)="newData()">New numbers</button>
+    }
+    <button type="button" (click)="copyLink()">Copy link</button>
+    <span role="status">{{ message() }}</span>
   </div>
 </div>
-<app-bars class="playground" [run]="run()" [name]="algorithm().name" />
-<div class="controls">
-  <span>Comparisons: {{ counts().compares }}</span>
-  <span>{{ algorithm().writes }}: {{ counts().writes }}</span>
+
+<main class="lanes" [class.race]="racing()">
+  @for (lane of lanes(); track lane.algorithm.id) {
+    <section class="lane">
+      <h2>{{ lane.algorithm.name }} sort</h2>
+      <p>
+        <span>Comparisons {{ lane.compares }}</span>
+        <span>{{ lane.algorithm.writes }} {{ lane.writes }}</span>
+        @if (racing() && lane.place) {
+          <strong>Place {{ lane.place }}, {{ lane.total }} steps</strong>
+        }
+      </p>
+      <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
+    </section>
+  }
+</main>
+
+<footer>
   <input
     #scrub
+    class="scrub"
     type="range"
     aria-label="Position"
     min="0"
@@ -55,5 +117,4 @@
       (input)="player.stepsPerSecond.set(+speed.value)"
     />
   </label>
-  <button type="button" (click)="resize(size.value)">New data</button>
-</div>
+</footer>
