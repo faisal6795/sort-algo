@@ -183,7 +183,8 @@ export class History3d {
   }
 
   private build(racers: Racer[]): void {
-    const laneCountChanged = racers.length !== this.lanes.length;
+    const laneCount = this.lanes.length;
+    const length = this.length;
     this.clear();
     this.built = racers;
 
@@ -191,10 +192,11 @@ export class History3d {
     const longest = Math.max(1, ...racers.map(({ run }) => run.steps.length));
     this.stepsPerRow = Math.max(1, longest / MAX_ROWS);
     const rows = Math.ceil(longest / this.stepsPerRow) + 2;
-    this.rowDepth = Math.min(MAX_ROW_DEPTH, MAX_LENGTH / rows);
-    this.length = rows * this.rowDepth;
+    this.length = Math.min(rows * MAX_ROW_DEPTH, MAX_LENGTH);
+    this.rowDepth = this.length / rows;
     this.lanes = racers.map((racer, i) => this.buildLane(racer, i, racers.length));
-    if (laneCountChanged) this.resetView();
+    // Otherwise keep the angle the user chose.
+    if (racers.length !== laneCount || this.length !== length) this.resetView();
   }
 
   private buildLane({ algorithm, run }: Racer, index: number, count: number): Lane {
