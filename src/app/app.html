@@ -11,6 +11,17 @@
       <span>Race</span>
     </label>
   </fieldset>
+  <fieldset>
+    <legend>View</legend>
+    <label>
+      <input type="radio" name="view" [checked]="view() === '2d'" (change)="view.set('2d')" />
+      <span>2D</span>
+    </label>
+    <label>
+      <input type="radio" name="view" [checked]="view() === '3d'" (change)="view.set('3d')" />
+      <span>3D</span>
+    </label>
+  </fieldset>
 </header>
 
 <div class="setup">
@@ -75,7 +86,7 @@
   </div>
 </div>
 
-<main class="lanes" [class.race]="racing()">
+<main class="lanes" [class.race]="racing()" [class.in-3d]="view() === '3d'">
   @for (lane of lanes(); track lane.algorithm.id) {
     <section class="lane">
       <h2>{{ lane.algorithm.name }} sort</h2>
@@ -86,8 +97,19 @@
           <strong>Place {{ lane.place }}, {{ lane.total }} steps</strong>
         }
       </p>
-      <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
+      @if (view() === '2d') {
+        <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
+      }
     </section>
+  }
+  @if (view() === '3d') {
+    @defer (on immediate) {
+      <app-history-3d [racers]="runs()" />
+    } @loading (after 200ms) {
+      <p>Loading 3D</p>
+    } @error {
+      <p>3D couldn't load. Check your connection and reload the page.</p>
+    }
   }
 </main>
 

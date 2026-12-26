@@ -12,11 +12,12 @@ import {
   parseValues,
   toHash,
 } from './data';
+import { History3d } from './history-3d';
 import { Player } from './player';
 import { record } from './run';
 
 @Component({
-  imports: [Bars],
+  imports: [Bars, History3d],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -32,12 +33,13 @@ export class App {
   /** Ids of the algorithms on screen. More than one makes it a race. */
   protected readonly selected = signal(['heap']);
   protected readonly racing = computed(() => this.selected().length > 1);
+  protected readonly view = signal<'2d' | '3d'>('2d');
   protected readonly preset = signal<Preset | 'custom'>('random');
   protected readonly values = signal(makeValues('random', 44));
   protected readonly customError = signal('');
   protected readonly message = signal('');
 
-  private readonly runs = computed(() =>
+  protected readonly runs = computed(() =>
     ALGORITHMS.filter((a) => this.selected().includes(a.id)).map((algorithm) => ({
       algorithm,
       run: record(algorithm.sort, this.values()),

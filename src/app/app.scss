@@ -32,6 +32,14 @@ form,
   }
 }
 
+.lanes.in-3d {
+  grid-template-rows: auto 1fr;
+
+  app-history-3d {
+    grid-column: 1 / -1;
+  }
+}
+
 .lane {
   display: grid;
   grid-template-rows: auto auto 1fr;
