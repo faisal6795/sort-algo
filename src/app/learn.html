@@ -1,0 +1,48 @@
+@if (racers().length === 1) {
+  <h2>How it works</h2>
+  <p>{{ algorithm().summary }}</p>
+  <ol>
+    @for (text of algorithm().pseudocode; track $index) {
+      <li [attr.aria-current]="line() === $index ? 'step' : null">{{ text }}</li>
+    }
+  </ol>
+  <h2>Cost for n values</h2>
+  <dl>
+    <dt>Best time</dt>
+    <dd>{{ algorithm().best }}</dd>
+    <dt>Average time</dt>
+    <dd>{{ algorithm().average }}</dd>
+    <dt>Worst time</dt>
+    <dd>{{ algorithm().worst }}</dd>
+    <dt>Extra memory</dt>
+    <dd>{{ algorithm().space }}</dd>
+    <dt>Keeps equal values in order</dt>
+    <dd>{{ algorithm().stable ? 'Yes' : 'No' }}</dd>
+  </dl>
+} @else {
+  <h2>How they compare</h2>
+  <p>
+    Each comparison, swap or overwrite is one step, and every algorithm takes its steps at the same
+    speed.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Sort</th>
+        <th scope="col">Average</th>
+        <th scope="col">Worst</th>
+        <th scope="col">Memory</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (racer of racers(); track racer.algorithm.id) {
+        <tr>
+          <th scope="row">{{ racer.algorithm.name }}</th>
+          <td>{{ racer.algorithm.average }}</td>
+          <td>{{ racer.algorithm.worst }}</td>
+          <td>{{ racer.algorithm.space }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

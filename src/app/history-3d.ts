@@ -26,7 +26,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
-import { Algorithm } from './algorithm';
+import { Racer } from './algorithm';
 import { Player } from './player';
 import { Run, frameAt } from './run';
 
@@ -44,11 +44,6 @@ const PRESENT = new Color('#febc0a');
 const COMPARE = new Color('#00b8d4');
 const WRITE = new Color('#ff5a5f');
 const DONE = new Color('#35c500');
-
-export interface Racer {
-  algorithm: Algorithm;
-  run: Run;
-}
 
 interface Lane {
   run: Run;
@@ -68,8 +63,8 @@ interface Lane {
     @if (failed()) {
       <p>3D needs WebGL, which this browser has turned off or doesn't support. Switch to 2D.</p>
     } @else {
-      <div #stage class="stage" role="img" [attr.aria-label]="label()"></div>
-      <button type="button" (click)="resetView()">Reset view</button>
+      <div #stage class="scene" role="img" [attr.aria-label]="label()"></div>
+      <button type="button" class="button" (click)="resetView()">Reset view</button>
     }
   `,
   styleUrl: './history-3d.scss',
@@ -123,16 +118,28 @@ export class History3d {
 
   protected resetView(): void {
     if (!this.controls) return;
+    const { controls, camera } = this;
     const width = this.lanes.length * (LANE_WIDTH + LANE_GAP) - LANE_GAP;
-    const radius = Math.hypot(width, HEIGHT, this.length) / 2;
-    const vertical = MathUtils.degToRad(this.camera.fov) / 2;
-    const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect);
-    // The landscape is flat, so it fills less of the view than its bounding sphere.
-    const distance = (0.78 * radius) / Math.sin(Math.min(vertical, horizontal));
-    this.controls.target.set(0, HEIGHT / 4, 0);
-    this.camera.position
-      .copy(new Vector3(-0.55, 0.7, 1).setLength(distance))
-      .add(this.controls.target);
+    // Wide races are seen more from the front, so the far lanes don't shrink.
+    const direction = new Vector3(this.lanes.length > 2 ? -0.2 : -0.55, 0.7, 1).normalize();
+    controls.target.set(0, HEIGHT / 3, 0);
+    camera.position.copy(controls.target).add(direction);
+    camera.lookAt(controls.target);
+    camera.updateMatrixWorld();
+
+    // Back away until every corner of the scene is inside the view.
+    const tangent = Math.tan(MathUtils.degToRad(camera.fov) / 2);
+    let distance = 0;
+    for (const x of [-width / 2, width / 2]) {
+      for (const y of [0, HEIGHT]) {
+        for (const z of [-this.length / 2, this.length / 2]) {
+          const corner = camera.worldToLocal(new Vector3(x, y, z));
+          const reach = Math.max(Math.abs(corner.x) / camera.aspect, Math.abs(corner.y)) / tangent;
+          distance = Math.max(distance, reach + corner.z);
+        }
+      }
+    }
+    camera.position.copy(controls.target).addScaledVector(direction, distance * 1.08);
     this.controls.update();
     this.render();
   }
@@ -148,6 +155,8 @@ export class History3d {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.labels.domElement.className = 'labels';
     this.labels.domElement.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    // Out of the layout, so the canvas can't resize the element it is measured from.
+    this.renderer.domElement.style.position = 'absolute';
     stage.append(this.renderer.domElement, this.labels.domElement);
 
     const sun = new DirectionalLight('#ffffff', 2.4);

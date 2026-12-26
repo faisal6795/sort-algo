@@ -40,6 +40,23 @@ describe('App', () => {
     expect(lanes[1].textContent).toContain('Place 2, 13 steps');
   });
 
+  it('keeps the first algorithm selected when a race ends', async () => {
+    const { fixture, page } = await render();
+    const pick = async (name: string) => {
+      const label = [...page.querySelectorAll('label')].find((l) => l.textContent.trim() === name)!;
+      label.querySelector('input')!.click();
+      await fixture.whenStable();
+    };
+    const checked = () =>
+      [...page.querySelectorAll('.setup input:checked')].map((i) =>
+        i.closest('label')!.textContent.trim(),
+      );
+    await pick('Race');
+    expect(checked()).toEqual(['Heap', 'Quick']);
+    await pick('Single');
+    expect(checked()).toEqual(['Heap']);
+  });
+
   it('falls back to random numbers when a link is broken', async () => {
     history.replaceState(null, '', '#values=<b>&algorithms=heap');
     const { page } = await render();

@@ -1,47 +1,380 @@
 :host {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   height: 100dvh;
-  gap: 1rem;
-  padding: 1rem;
-  font-family: 'Montserrat', sans-serif;
 }
 
 header,
-footer,
-fieldset,
+.setup,
+.data,
 form,
-.data {
+label,
+.counts,
+.legend,
+footer,
+.transport {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
 }
 
-.scrub {
+header {
+  gap: 0.75rem 1.25rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--brand);
+  color: #fff;
+  --accent: #fff;
+}
+
+h1 {
+  margin-right: auto;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.theme,
+.transport button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+svg {
+  width: 1.5rem;
+  fill: currentColor;
+}
+
+/* A group of radio buttons or checkboxes shown as joined options. */
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  label {
+    position: relative;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    padding: 0.3rem 0.8rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+  }
+
+  input:hover + span {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  input:checked + span {
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 600;
+  }
+
+  input:disabled {
+    cursor: not-allowed;
+  }
+
+  input:disabled:not(:checked) + span {
+    opacity: 0.5;
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+header .switch input:checked + span {
+  color: var(--brand);
+}
+
+.setup {
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding: 0.6rem 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.925rem;
+
+  > p:empty {
+    display: none;
+  }
+}
+
+.data {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+label,
+form {
+  gap: 0.5rem;
+}
+
+output {
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+input[type='text'] {
+  width: 16rem;
+  min-width: 0;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--bg);
+
+  &[aria-invalid='true'] {
+    border-color: var(--write);
+  }
+}
+
+.hint {
+  color: var(--muted);
+}
+
+.error {
   flex-basis: 100%;
+  font-weight: 600;
+  color: var(--write);
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  min-height: 0;
+}
+
+.stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+  min-height: 0;
+  padding: 1.25rem 1.5rem 1rem;
 }
 
 .lanes {
   display: grid;
-  gap: 1rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem 2rem;
   min-height: 0;
 
   &.race {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+
+  &.race.in-3d {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  }
+
+  &.in-3d {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
   }
 }
 
-.lanes.in-3d {
-  grid-template-rows: auto 1fr;
-
-  app-history-3d {
-    grid-column: 1 / -1;
-  }
+app-history-3d {
+  grid-column: 1 / -1;
 }
 
 .lane {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
+
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+
+.counts {
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0.2rem 0 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+
+  b,
+  strong {
+    color: var(--text);
+  }
+}
+
+.legend {
+  flex-wrap: wrap;
+  align-self: end;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+
+  li::before {
+    content: '';
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-right: 0.45rem;
+    border-radius: 2px;
+    background: var(--swatch);
+  }
+
+  .compare {
+    --swatch: var(--compare);
+  }
+
+  .write {
+    --swatch: var(--write);
+  }
+
+  .done {
+    --swatch: var(--done);
+  }
+
+  .past {
+    --swatch: linear-gradient(#7fe3f2, #075263);
+  }
+}
+
+/* The timeline sits on the edge between the stage and the controls. */
+footer {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0 1rem;
+  padding: 1rem 1.5rem 0.75rem;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.scrub {
+  position: absolute;
+  inset: -0.6rem 1.5rem auto;
+  height: 1.2rem;
+  margin: 0;
+}
+
+.transport {
+  gap: 0.5rem;
+
+  button:hover {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+
+  .play,
+  .play:hover {
+    width: 3.25rem;
+    height: 3.25rem;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+.steps {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 60rem) {
+  :host {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  header {
+    flex-wrap: wrap;
+    padding-inline: 1rem;
+  }
+
+  h1 {
+    flex-basis: calc(100% - 4rem);
+  }
+
+  .theme {
+    order: -1;
+    margin-left: auto;
+  }
+
+  h1 {
+    order: -2;
+  }
+
+  .setup,
+  .stage {
+    padding-inline: 1rem;
+  }
+
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stage {
+    height: 58dvh;
+    min-height: 22rem;
+  }
+
+  .stage:has(.race) {
+    height: auto;
+  }
+
+  .race:not(.in-3d) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+
+    app-bars {
+      height: 9rem;
+    }
+  }
+
+  .race.in-3d {
+    grid-template-rows: none;
+
+    app-history-3d {
+      height: 20rem;
+    }
+  }
+
+  footer {
+    position: sticky;
+    bottom: 0;
+    grid-template-columns: 1fr auto;
+    padding-inline: 1rem;
+  }
+
+  .scrub {
+    inset-inline: 1rem;
+  }
+
+  .transport {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
 }

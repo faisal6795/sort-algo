@@ -9,6 +9,12 @@
       name="description"
       content="A visual representation of some of the most common sorting algorithms for better understanding of the concepts behind each of them."
     />
+    <script>
+      // Apply the saved theme before the first paint.
+      try {
+        document.documentElement.style.colorScheme = localStorage.getItem('theme') ?? '';
+      } catch {}
+    </script>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
   </head>
 

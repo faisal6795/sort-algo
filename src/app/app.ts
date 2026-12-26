@@ -13,11 +13,12 @@ import {
   toHash,
 } from './data';
 import { History3d } from './history-3d';
+import { Learn } from './learn';
 import { Player } from './player';
 import { record } from './run';
 
 @Component({
-  imports: [Bars, History3d],
+  imports: [Bars, History3d, Learn],
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -63,12 +64,33 @@ export class App {
     });
   });
 
+  /** The speed slider is logarithmic: 0 to 3 is 1 to 1000 steps a second. */
+  protected readonly speedLevel = computed(() => Math.log10(this.player.stepsPerSecond()));
+
   constructor() {
     this.openLink();
     const onHashChange = () => this.openLink();
     addEventListener('hashchange', onHashChange);
     inject(DestroyRef).onDestroy(() => removeEventListener('hashchange', onHashChange));
     effect(() => this.player.load(Math.max(...this.runs().map(({ run }) => run.steps.length))));
+  }
+
+  protected setSpeed(level: number): void {
+    this.player.stepsPerSecond.set(Math.round(10 ** level));
+  }
+
+  protected toggleTheme(): void {
+    const root = document.documentElement;
+    const current =
+      root.style.colorScheme ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const next = current === 'dark' ? 'light' : 'dark';
+    root.style.colorScheme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // Storage can be blocked. The theme then lasts until the page is reloaded.
+    }
   }
 
   protected setRacing(racing: boolean): void {

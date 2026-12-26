@@ -9,17 +9,17 @@
 .bar {
   flex: 1;
   min-width: 0;
-  background: var(--bar, #febc0a);
+  background: var(--bar);
 
   &.compare {
-    background: var(--compare, #00b8d4);
+    background: var(--compare);
   }
 
   &.write {
-    background: var(--write, #e5484d);
+    background: var(--write);
   }
 
   &.done {
-    background: var(--done, #35c500);
+    background: var(--done);
   }
 }

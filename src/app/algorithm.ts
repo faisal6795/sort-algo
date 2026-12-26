@@ -1,4 +1,4 @@
-import { Recorder } from './run';
+import { Recorder, Run } from './run';
 
 export interface Algorithm {
   /** Used in shared links, so existing ids must not change. */
@@ -15,6 +15,11 @@ export interface Algorithm {
   /** Each recorded step points at one of these lines. */
   pseudocode: string[];
   sort: (r: Recorder) => void;
+}
+
+export interface Racer {
+  algorithm: Algorithm;
+  run: Run;
 }
 
 function heapSort(r: Recorder): void {
@@ -140,7 +145,7 @@ export const ALGORITHMS: Algorithm[] = [
       'while the heap has more than 1 value',
       '  swap its first and last, shrink it',
       '  sift the new first value down:',
-      '    find the largest of it and its children',
+      '    compare it with its children',
       '    if a child is larger',
       '      swap them and continue from there',
     ],

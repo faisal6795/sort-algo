@@ -1,0 +1,84 @@
+:host {
+  display: block;
+  padding: 1.25rem 1.5rem;
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+
+  &:not(:first-child) {
+    margin-top: 1.5rem;
+  }
+}
+
+p {
+  margin-top: 0.4rem;
+  font-size: 0.925rem;
+  color: var(--muted);
+}
+
+ol {
+  margin: 1rem -0.75rem 0;
+  padding: 0;
+  list-style: none;
+  font:
+    0.8125rem/1.45 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+}
+
+li {
+  padding: 0.2rem 0.75rem;
+  border-radius: 0.3rem;
+  white-space: pre-wrap;
+
+  &[aria-current] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.925rem;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+table {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  vertical-align: top;
+}
+
+thead th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+tbody tr {
+  border-top: 1px solid var(--line);
+}
