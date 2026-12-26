@@ -92,7 +92,7 @@ $gray: #989898;
     }
 
     .algo-name {
-      columns: 2;
+      columns: 4;
       gap: 0;
       text-align: center;
 
@@ -122,13 +122,8 @@ $gray: #989898;
 }
 
 .playground {
-  height: calc(100vh - 8rem);
-  gap: 2px;
-  align-items: flex-end;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(1px, 1fr));
+  height: calc(100vh - 9rem);
   padding: 5% 5% 0;
-  box-sizing: border-box;
 }
 
 .controls {

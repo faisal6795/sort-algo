@@ -27,12 +27,10 @@
     </div>
   </div>
 </div>
-<div class="playground">
-  @for (bar of bars(); track $index) {
-    <div class="element" [style.height.%]="bar" [style.background-color]="barColor($index)"></div>
-  }
-</div>
+<app-bars class="playground" [run]="run()" [name]="algorithm().name" />
 <div class="controls">
+  <span>Comparisons: {{ counts().compares }}</span>
+  <span>{{ algorithm().writes }}: {{ counts().writes }}</span>
   <input
     #scrub
     type="range"

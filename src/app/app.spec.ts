@@ -5,6 +5,6 @@ describe('App', () => {
   it('renders the default bars', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelectorAll('.element').length).toBe(44);
+    expect(fixture.nativeElement.querySelectorAll('.bar').length).toBe(44);
   });
 });

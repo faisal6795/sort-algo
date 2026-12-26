@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(1px, 0.4%, 6px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.bar {
+  flex: 1;
+  min-width: 0;
+  background: var(--bar, #febc0a);
+
+  &.compare {
+    background: var(--compare, #00b8d4);
+  }
+
+  &.write {
+    background: var(--write, #e5484d);
+  }
+
+  &.done {
+    background: var(--done, #35c500);
+  }
+}
