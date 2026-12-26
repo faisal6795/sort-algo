@@ -1,34 +1,61 @@
 <div class="navbar">
   <div class="heading">Sorting Algorithm</div>
-  <div class="main-content" [class.disabled]="isPlaying || isDone">
+  <div class="main-content">
     <div class="change-size">
-      <label for="change-slider">Size</label>
+      <label for="size">Size</label>
       <input
+        #size
+        id="size"
         type="range"
-        #slider
-        id="change-slider"
-        min="0"
-        max="20"
-        value="10"
-        (input)="onSliderChange($event)"
+        min="4"
+        max="84"
+        [value]="values().length"
+        (input)="resize(size.value)"
       />
     </div>
     <div class="algo-name">
-      <div class="algo selected" (click)="selectAlgo($event, 0)">Heap Sort</div>
-      <div class="algo" (click)="selectAlgo($event, 1)">Quick Sort</div>
-      <div class="algo" (click)="selectAlgo($event, 2)">Bubble Sort</div>
-      <div class="algo" (click)="selectAlgo($event, 3)">Selection Sort</div>
+      @for (algorithm of algorithms; track $index) {
+        <button
+          type="button"
+          class="algo"
+          [class.selected]="selected() === $index"
+          (click)="selected.set($index)"
+        >
+          {{ algorithm.name }}
+        </button>
+      }
     </div>
   </div>
-  <button class="play-btn" (click)="playBtnClick()" [disabled]="isPlaying">
-    <span class="material-icons">{{ isDone ? 'replay' : 'play_arrow' }}</span>
-  </button>
 </div>
-<div class="playground" #playground [ngStyle]="{ gap: getGap() }">
-  @for (elem of sortingData; track $index) {
-    <div
-      class="element"
-      [ngStyle]="{ 'background-color': elem.color, height: elem.height + '%' }"
-    ></div>
+<div class="playground">
+  @for (bar of bars(); track $index) {
+    <div class="element" [style.height.%]="bar" [style.background-color]="barColor($index)"></div>
   }
+</div>
+<div class="controls">
+  <input
+    #scrub
+    type="range"
+    aria-label="Position"
+    min="0"
+    [max]="player.length()"
+    [value]="player.position()"
+    (input)="player.seek(+scrub.value)"
+  />
+  <button type="button" (click)="player.stop()">Stop</button>
+  <button type="button" (click)="player.step(-1)">Step back</button>
+  <button type="button" (click)="player.toggle()">{{ player.playing() ? 'Pause' : 'Play' }}</button>
+  <button type="button" (click)="player.step(1)">Step forward</button>
+  <label>
+    Speed
+    <input
+      #speed
+      type="range"
+      min="1"
+      max="300"
+      [value]="player.stepsPerSecond()"
+      (input)="player.stepsPerSecond.set(+speed.value)"
+    />
+  </label>
+  <button type="button" (click)="resize(size.value)">New data</button>
 </div>

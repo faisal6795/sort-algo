@@ -1,90 +1,63 @@
-function swap(arr: number[], indexA: number, indexB: number, indexArray: number[][]) {
-  indexArray.push([indexA, indexB]);
-  [arr[indexA], arr[indexB]] = [arr[indexB], arr[indexA]];
+import { Recorder } from './run';
+
+function heapSort(r: Recorder): void {
+  let end = r.size;
+
+  function siftDown(root: number): void {
+    const left = 2 * root + 1;
+    const right = left + 1;
+    let max = root;
+    if (left < end && r.values[left] > r.values[max]) max = left;
+    if (right < end && r.values[right] > r.values[max]) max = right;
+    if (max === root) return;
+    r.swap(root, max, 0);
+    siftDown(max);
+  }
+
+  for (let i = Math.floor(end / 2) - 1; i >= 0; i--) siftDown(i);
+  while (end > 1) {
+    r.swap(0, --end, 0);
+    siftDown(0);
+  }
 }
 
-export function HeapSort(data: { height: number }[]): number[][] {
-  let arr = data.map((item) => item.height).slice(),
-    arrLength = arr.length,
-    indexArray: number[][] = [];
-
-  function maxHeap(arr: number[], index: number) {
-    const left = 2 * index + 1,
-      right = 2 * index + 2;
-    let max = index;
-
-    left < arrLength && arr[left] > arr[max] && (max = left);
-    right < arrLength && arr[right] > arr[max] && (max = right);
-
-    if (max != index) {
-      swap(arr, index, max, indexArray);
-      maxHeap(arr, max);
+function quickSort(r: Recorder, left = 0, right = r.size - 1): void {
+  if (left >= right) return;
+  const pivot = r.values[Math.floor((left + right) / 2)];
+  let i = left;
+  let j = right;
+  while (i <= j) {
+    while (r.values[i] < pivot) i++;
+    while (r.values[j] > pivot) j--;
+    if (i <= j) {
+      if (i !== j) r.swap(i, j, 0);
+      i++;
+      j--;
     }
   }
-
-  for (let i = Math.floor(arrLength / 2); i >= 0; i -= 1) maxHeap(arr, i);
-
-  for (let i = arr.length - 1; i > 0; i--) {
-    swap(arr, 0, i, indexArray);
-    arrLength--;
-    maxHeap(arr, 0);
-  }
-  return indexArray;
+  quickSort(r, left, j);
+  quickSort(r, i, right);
 }
 
-export function QuickSort(data: { height: number }[]): number[][] {
-  let arr = data.map((item) => item.height).slice(),
-    indexArray: number[][] = [];
-
-  function partition(arr: number[], left: number, right: number): number {
-    const pivot = arr[Math.floor((right + left) / 2)];
-    let i = left,
-      j = right;
-
-    while (i <= j) {
-      while (arr[i] < pivot) i++;
-      while (arr[j] > pivot) j--;
-      if (i <= j) {
-        swap(arr, i, j, indexArray);
-        i++;
-        j--;
-      }
+function bubbleSort(r: Recorder): void {
+  for (let end = r.size - 1; end > 0; end--) {
+    for (let j = 0; j < end; j++) {
+      if (r.values[j] > r.values[j + 1]) r.swap(j, j + 1, 0);
     }
-    return i;
   }
-
-  function quick(arr: number[], left: number, right: number) {
-    let index: number;
-    if (arr.length > 1) {
-      index = partition(arr, left, right);
-      if (left < index - 1) quick(arr, left, index - 1);
-      if (index < right) quick(arr, index, right);
-    }
-    return arr;
-  }
-  quick(arr, 0, arr.length - 1);
-  return indexArray;
 }
 
-export function SelectionSort(data: { height: number }[]): number[][] {
-  let arr = data.map((item) => item.height).slice(),
-    indexArray: number[][] = [];
-
-  for (let i = 0; i < arr.length; i++) {
+function selectionSort(r: Recorder): void {
+  for (let i = 0; i < r.size - 1; i++) {
     let min = i;
-    for (let j = i + 1; j < arr.length; j++) if (arr[j] < arr[min]) min = j;
-    if (min != i) swap(arr, min, i, indexArray);
+    for (let j = i + 1; j < r.size; j++) if (r.values[j] < r.values[min]) min = j;
+    if (min !== i) r.swap(min, i, 0);
   }
-  return indexArray;
 }
 
-export function BubbleSort(data: { height: number }[]): number[][] {
-  let arr = data.map((item) => item.height).slice(),
-    indexArray: number[][] = [];
-
-  for (let i = 0; i < arr.length; i++)
-    for (let j = 0; j < arr.length - i; j++)
-      if (arr[j] > arr[j + 1]) swap(arr, j, j + 1, indexArray);
-
-  return indexArray;
-}
+export const ALGORITHMS = [
+  { name: 'Heap Sort', sort: heapSort },
+  { name: 'Quick Sort', sort: (r: Recorder) => quickSort(r) },
+  { name: 'Bubble Sort', sort: bubbleSort },
+  { name: 'Selection Sort', sort: selectionSort },
+];
