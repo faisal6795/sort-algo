@@ -1,14 +1,31 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#ffffff, #17112b);
-  --text: light-dark(#17112b, #ffffff);
-  --muted: light-dark(#5a5370, #b9b1d0);
-  --line: light-dark(#d9d5e6, #3b3357);
-  --hover: light-dark(#eeebf7, #2a2244);
-  --error: light-dark(#b3123f, #ff8fa3);
-  --play: #ffe11f;
-  --ink: #17112b;
+  --bg: light-dark(#f1f2f3, #17181a);
+  --raised: light-dark(#ffffff, #232528);
+  --text: light-dark(#1b1d20, #f1f2f3);
+  --muted: light-dark(#5a5f66, #a5aab2);
+  --line: light-dark(#dcdee1, #303338);
+  --control: light-dark(#8a8f96, #6d727a);
+  --track: light-dark(#c9ccd1, #3d4147);
+  --hover: light-dark(#e4e6e9, #2a2d31);
+  --strong-hover: light-dark(#3a3e44, #ffffff);
+  --error: light-dark(#b3261e, #f2938c);
+  --compare: light-dark(#ffffff, #747a83);
+  --write: light-dark(#1b1d20, #ffffff);
+}
+
+/* Registered so the 3D view can read them as plain colours in the current theme. */
+@property --compare {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #fff;
+}
+
+@property --write {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #000;
 }
 
 * {
@@ -48,25 +65,25 @@ select,
 }
 
 ::selection {
-  background: var(--play);
-  color: var(--ink);
+  background: var(--text);
+  color: var(--bg);
 }
 
 :focus-visible {
-  outline: 3px solid var(--text);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
 .button {
   min-height: 2.75rem;
   padding: 0 1rem;
-  border: 2px solid var(--text);
-  background: none;
-  font-weight: 700;
+  border: 1px solid var(--control);
+  border-radius: 10px;
+  background: var(--raised);
+  font-weight: 500;
 
   &:hover {
-    background: var(--text);
-    color: var(--bg);
+    background: var(--hover);
   }
 }
 
@@ -79,7 +96,7 @@ select,
   background: linear-gradient(
       to right,
       var(--text) calc(var(--fill, 0) * 100%),
-      var(--line) calc(var(--fill, 0) * 100%)
+      var(--track) calc(var(--fill, 0) * 100%)
     )
     center / 100% 0.25rem no-repeat;
   cursor: pointer;
@@ -88,20 +105,28 @@ select,
     height: 2.75rem;
   }
 
+  /* The ring goes round the thumb. Round the whole slider it would cross its neighbours. */
+  &:focus-visible {
+    outline: none;
+    --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--text);
+  }
+
   &::-webkit-slider-thumb {
     appearance: none;
-    width: 0.75rem;
-    height: 1.5rem;
+    width: 1rem;
+    height: 1rem;
     border: 0;
-    border-radius: 0;
+    border-radius: 50%;
+    box-shadow: var(--ring, none);
     background: var(--text);
   }
 
   &::-moz-range-thumb {
-    width: 0.75rem;
-    height: 1.5rem;
+    width: 1rem;
+    height: 1rem;
     border: 0;
-    border-radius: 0;
+    border-radius: 50%;
+    box-shadow: var(--ring, none);
     background: var(--text);
   }
 }

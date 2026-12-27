@@ -9,7 +9,7 @@ A visual representation of some of the most common sorting algorithms for better
 - Comparisons and writes highlighted and counted separately
 - Race two to four algorithms on the same numbers
 - Random, nearly sorted, reversed, duplicate-heavy or your own numbers, shareable by link
-- 3D view where every step is a row of bars receding into the past
+- Opens in 3D, where every step is a row of blocks receding into the past, with flat bars one tap away
 - Pseudocode that follows the current step, with time and memory costs
 - Light and dark themes
 

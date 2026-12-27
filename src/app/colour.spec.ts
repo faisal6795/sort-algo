@@ -1,4 +1,4 @@
-import { barColour, fieldColour, scale } from './colour';
+import { barColour, scale } from './colour';
 
 function luminance(colour: string): number {
   const [r, g, b] = colour.match(/\d+/g)!.map((c) => {
@@ -11,16 +11,12 @@ function luminance(colour: string): number {
 const steps = Array.from({ length: 101 }, (_, i) => i / 100);
 
 describe('colours', () => {
-  it('keeps white text readable on every field', () => {
-    const worst = Math.min(...steps.map((t) => 1.05 / (luminance(fieldColour(t)) + 0.05)));
-    expect(worst).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('keeps every bar distinct from its own field', () => {
-    const worst = Math.min(
-      ...steps.map((t) => (luminance(barColour(t)) + 0.05) / (luminance(fieldColour(t)) + 0.05)),
-    );
-    expect(worst).toBeGreaterThanOrEqual(3);
+  it.each(['rgb(241, 242, 243)', 'rgb(23, 24, 26)'])('keeps every bar distinct on %s', (page) => {
+    const ratios = steps.map((t) => {
+      const [dark, light] = [luminance(barColour(t)), luminance(page)].sort((a, b) => a - b);
+      return (light + 0.05) / (dark + 0.05);
+    });
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 
   it('spans the values, including when they are all equal', () => {

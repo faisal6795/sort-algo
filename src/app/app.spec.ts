@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { Player } from './player';
 
@@ -14,6 +14,10 @@ const barHeights = (lane: Element) =>
   );
 
 describe('App', () => {
+  // The test page has no WebGL, so 3D never loads and the flat bars stand in for it.
+  beforeEach(() =>
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual }),
+  );
   afterEach(() => history.replaceState(null, '', location.pathname));
 
   it('starts with one algorithm and 44 bars', async () => {

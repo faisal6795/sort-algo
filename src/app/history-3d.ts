@@ -8,6 +8,7 @@ import {
   inject,
   input,
   signal,
+  output,
   viewChild,
 } from '@angular/core';
 import {
@@ -19,8 +20,11 @@ import {
   MathUtils,
   Matrix4,
   MeshLambertMaterial,
+  Mesh,
   PerspectiveCamera,
+  PlaneGeometry,
   Scene,
+  ShadowMaterial,
   Spherical,
   Vector3,
   WebGLRenderer,
@@ -39,27 +43,20 @@ const MAX_ROW_DEPTH = 3;
 /** How far one arrow key press turns the scene, in radians. */
 const TURN = 0.12;
 
-const COMPARE = new Color('#ffffff');
-const WRITE = new Color('#17112b');
-
 /** Each moment of the sort becomes a row of bars, so the whole sort forms a landscape. */
 @Component({
   selector: 'app-history-3d',
   template: `
-    @if (failed()) {
-      <p>3D needs WebGL, which this browser has turned off or doesn't support. Switch to 2D.</p>
-    } @else {
-      <div
-        #stage
-        class="scene"
-        role="application"
-        tabindex="0"
-        [attr.aria-label]="label()"
-        (keydown)="turn($event)"
-      ></div>
-      @if (moved()) {
-        <button type="button" class="button" (click)="resetView()">Reset view</button>
-      }
+    <div
+      #stage
+      class="scene"
+      role="application"
+      tabindex="0"
+      [attr.aria-label]="label()"
+      (keydown)="turn($event)"
+    ></div>
+    @if (moved()) {
+      <button type="button" class="button" (click)="resetView()">Reset view</button>
     }
   `,
   styleUrl: './history-3d.scss',
@@ -69,20 +66,32 @@ export class History3d {
   readonly name = input.required<string>();
   /** Steps in the longest run on screen. Sharing it makes a shorter landscape mean a quicker sort. */
   readonly longest = input.required<number>();
+  /** The browser has no WebGL. */
+  readonly unsupported = output<void>();
 
   private readonly player = inject(Player);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly ready = signal(false);
-  protected readonly failed = signal(false);
   protected readonly moved = signal(false);
   protected readonly label = computed(
     () => `3D history of ${this.name()} sort, oldest steps at the back. Arrow keys turn it.`,
   );
 
   private readonly scene = new Scene();
-  private readonly camera = new PerspectiveCamera(35, 1, 1, 2000);
+  private readonly camera = new PerspectiveCamera(20, 1, 1, 2000);
   private readonly box = new BoxGeometry().translate(0, 0.5, 0);
   private readonly material = new MeshLambertMaterial();
+  private readonly ground = new Mesh(
+    new PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
+    new ShadowMaterial({ opacity: 0.2 }),
+  );
+  private readonly sun = new DirectionalLight('#ffffff', 2.5);
+  private readonly compare = new Color();
+  private readonly write = new Color();
+  private readonly systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  private readonly onTheme = () => this.readTheme();
+  /** The theme button sets a style on the page itself. */
+  private readonly pageTheme = new MutationObserver(this.onTheme);
   private renderer?: WebGLRenderer;
   private controls?: OrbitControls;
   private past?: InstancedMesh;
@@ -111,6 +120,11 @@ export class History3d {
       this.controls?.dispose();
       this.box.dispose();
       this.material.dispose();
+      this.ground.geometry.dispose();
+      this.ground.material.dispose();
+      this.sun.dispose();
+      this.pageTheme.disconnect();
+      this.systemTheme.removeEventListener('change', this.onTheme);
       this.renderer?.dispose();
     });
   }
@@ -145,7 +159,7 @@ export class History3d {
         }
       }
     }
-    camera.position.copy(controls.target).addScaledVector(direction, distance * 1.08);
+    camera.position.copy(controls.target).addScaledVector(direction, distance * 1.12);
   }
 
   protected turn(event: KeyboardEvent): void {
@@ -168,7 +182,7 @@ export class History3d {
     try {
       this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     } catch {
-      this.failed.set(true);
+      this.unsupported.emit();
       return;
     }
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -176,9 +190,21 @@ export class History3d {
     this.renderer.domElement.style.position = 'absolute';
     stage.append(this.renderer.domElement);
 
-    const sun = new DirectionalLight('#ffffff', 2.4);
-    sun.position.set(-3, 6, 4);
-    this.scene.add(sun, new HemisphereLight('#ffffff', '#5b8791', 1.6));
+    this.renderer.shadowMap.enabled = true;
+    this.ground.receiveShadow = true;
+    this.sun.position.set(-50, 80, 15);
+    this.sun.castShadow = true;
+    const { shadow } = this.sun;
+    shadow.mapSize.set(2048, 2048);
+    shadow.radius = 4;
+    shadow.normalBias = 0.1;
+    // Turning the view doesn't move shadows, so they are redrawn only when the bars change.
+    shadow.autoUpdate = false;
+    Object.assign(shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 200 });
+    this.scene.add(this.sun, this.ground, new HemisphereLight('#ffffff', '#c3c7ce', 2.1));
+
+    this.pageTheme.observe(document.documentElement, { attributeFilter: ['style'] });
+    this.systemTheme.addEventListener('change', this.onTheme);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.maxPolarAngle = Math.PI / 2;
@@ -188,6 +214,7 @@ export class History3d {
     this.resizeObserver = new ResizeObserver(() => this.resize(stage));
     this.resizeObserver.observe(stage);
     this.resize(stage);
+    this.readTheme();
     this.ready.set(true);
   }
 
@@ -221,6 +248,8 @@ export class History3d {
     const present = new InstancedMesh(this.box, this.material, run.size);
     // Three.js caches the bounds from the first frame, when few rows are visible.
     past.frustumCulled = present.frustumCulled = false;
+    past.castShadow = past.receiveShadow = true;
+    present.castShadow = present.receiveShadow = true;
 
     const color = new Color();
     this.rowSteps.forEach((step, row) => {
@@ -247,17 +276,25 @@ export class History3d {
     const color = new Color();
     frameAt(run, at).forEach((value, i) => {
       const active = step && (step.a === i || (step.type !== 'set' && step.b === i));
-      const highlight = step?.type === 'compare' ? COMPARE : WRITE;
+      const highlight = step?.type === 'compare' ? this.compare : this.write;
       present.setMatrixAt(i, this.barMatrix(run.size, i, value, z));
       present.setColorAt(i, active ? highlight : color.set(this.colourOf(value)));
     });
     present.instanceMatrix.needsUpdate = true;
     present.instanceColor!.needsUpdate = true;
+    this.sun.shadow.needsUpdate = true;
     // The shared position, not this run's own, so racers stay at one scale.
     this.front = this.rowZ(position / this.stepsPerRow + 2);
     // Once turned by hand, the view stays where it was put.
     if (!this.moved()) this.fit();
     this.render();
+  }
+
+  private readTheme(): void {
+    const style = getComputedStyle(this.stage()!.nativeElement);
+    this.compare.set(style.getPropertyValue('--compare'));
+    this.write.set(style.getPropertyValue('--write'));
+    if (this.ready()) this.show(this.run(), this.player.position());
   }
 
   private rowZ(row: number): number {

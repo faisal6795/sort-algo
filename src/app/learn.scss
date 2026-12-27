@@ -15,9 +15,8 @@ h3 {
 }
 
 h3 {
-  font-size: 1.25rem;
-  font-weight: 900;
-  letter-spacing: -0.02em;
+  font-size: 1rem;
+  font-weight: 600;
 
   &:not(:first-child) {
     margin-top: 1.75rem;
@@ -41,9 +40,9 @@ li {
   line-height: 1.35;
 
   &[aria-current] {
-    background: var(--play);
-    color: var(--ink);
-    font-weight: 700;
+    border-radius: 6px;
+    background: var(--text);
+    color: var(--bg);
   }
 }
 
@@ -60,7 +59,7 @@ dt {
 
 dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: 500;
   text-align: right;
 }
 
@@ -79,7 +78,7 @@ td {
 }
 
 th {
-  font-weight: 700;
+  font-weight: 500;
 }
 
 thead th {

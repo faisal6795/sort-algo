@@ -1,28 +1,10 @@
-/** Bars run through these from the smallest value to the largest. */
-const BAR = [
-  '#ffe11f',
-  '#ffb000',
-  '#ff7a2e',
-  '#ff5470',
-  '#e07be8',
-  '#8fa2ff',
-  '#3fc4f5',
-  '#35dcae',
-];
-/** The space above a bar. Dark enough for white text to sit on. */
-const FIELD = [
-  '#00695c',
-  '#00639a',
-  '#1f3fa6',
-  '#4527a0',
-  '#6a1b7d',
-  '#96104f',
-  '#b71232',
-  '#b03000',
-];
+/**
+ * Bars run through these from the smallest value to the largest. All are mid-tones, so they stand
+ * out from both the light and the dark background.
+ */
+const BAR = ['#d0702a', '#dc574c', '#cf4f88', '#9a63cf', '#4f7fdc', '#1f8fa6', '#2b9470'];
 
 export const barColour = (t: number): string => mix(BAR, t);
-export const fieldColour = (t: number): string => mix(FIELD, t);
 
 /** Where a value sits between the smallest (0) and the largest (1). */
 export function scale(values: ArrayLike<number>): (value: number) => number {
@@ -42,9 +24,3 @@ function mix(stops: string[], t: number): string {
   });
   return `rgb(${rgb.join(', ')})`;
 }
-
-/** The field colours in order, as wide columns. The calm ground behind the 3D view. */
-export const SORTED_FIELD = `linear-gradient(to right, ${Array.from({ length: 24 }, (_, i) => {
-  const edge = (n: number) => `${(n / 24) * 100}%`;
-  return `${fieldColour(i / 23)} ${edge(i)} ${edge(i + 1)}`;
-}).join(', ')})`;

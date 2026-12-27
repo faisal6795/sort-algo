@@ -7,7 +7,7 @@ import {
   input,
   viewChildren,
 } from '@angular/core';
-import { barColour, fieldColour, scale } from './colour';
+import { barColour, scale } from './colour';
 import { Player } from './player';
 import { Run, frameAt } from './run';
 
@@ -25,7 +25,6 @@ const MAX_ANIMATION_MS = 260;
         [class]="state($index)"
         [style.--ratio]="value / max()"
         [style.--bar]="colour(value)"
-        [style.--field]="field(value)"
       ></div>
     }
   `,
@@ -63,10 +62,6 @@ export class Bars {
 
   protected colour(value: number): string {
     return barColour(this.scale()(value));
-  }
-
-  protected field(value: number): string {
-    return fieldColour(this.scale()(value));
   }
 
   protected state(index: number): string {

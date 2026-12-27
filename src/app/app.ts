@@ -1,7 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ALGORITHMS } from './algorithm';
 import { Bars } from './bars';
-import { SORTED_FIELD } from './colour';
 import {
   MAX_RACERS,
   MAX_SIZE,
@@ -29,14 +28,13 @@ export class App {
   protected readonly player = inject(Player);
   protected readonly algorithms = ALGORITHMS;
   protected readonly presets = PRESETS;
-  protected readonly sortedField = SORTED_FIELD;
   protected readonly minSize = MIN_SIZE;
   protected readonly maxSize = MAX_SIZE;
 
   /** Ids of the algorithms on screen. More than one makes it a race. */
   protected readonly selected = signal(['heap']);
   protected readonly racing = computed(() => this.selected().length > 1);
-  protected readonly view = signal<'2d' | '3d'>('2d');
+  protected readonly view = signal<'2d' | '3d'>('3d');
   protected readonly panel = signal<'explain' | 'options' | null>(null);
   protected readonly preset = signal<Preset | 'custom'>('random');
   protected readonly values = signal(makeValues('random', 44));
@@ -155,6 +153,11 @@ export class App {
     } catch {
       this.say('Copy the link from the address bar');
     }
+  }
+
+  protected leave3d(): void {
+    this.view.set('2d');
+    this.say("This browser can't show 3D, so here are the flat bars");
   }
 
   protected togglePanel(panel: 'explain' | 'options'): void {

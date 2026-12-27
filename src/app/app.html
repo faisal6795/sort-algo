@@ -2,20 +2,22 @@
 
 <main [class.split]="racing()" [class.in-3d]="view() === '3d'">
   @for (lane of lanes(); track lane.algorithm.id) {
-    <section class="lane" [style.background]="view() === '3d' ? sortedField : null">
+    <section class="lane">
       @if (view() === '2d') {
         <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
       } @else {
+        <!-- The flat bars stand in while 3D downloads, and stay if it can't. -->
         @defer (on immediate) {
           <app-history-3d
             [run]="lane.run"
             [name]="lane.algorithm.name"
             [longest]="player.length()"
+            (unsupported)="leave3d()"
           />
-        } @loading (after 200ms) {
-          <p class="note">Loading 3D</p>
+        } @placeholder {
+          <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
         } @error {
-          <p class="note">3D couldn't load. Check your connection and reload the page.</p>
+          <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
         }
       }
       <div class="head">
