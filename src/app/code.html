@@ -1,0 +1,43 @@
+<div class="top">
+  <h3>Optimised {{ algorithm().name.toLowerCase() }} sort</h3>
+  <button type="button" class="button" [disabled]="!source.hasValue()" (click)="copy()">
+    <span aria-live="polite">{{ copyLabel() }}</span>
+  </button>
+</div>
+@if (racers().length > 1) {
+  <fieldset>
+    <legend class="visually-hidden">Algorithm</legend>
+    @for (racer of racers(); track racer.algorithm.id) {
+      <label class="chip">
+        <input
+          type="radio"
+          name="code-algorithm"
+          [checked]="racer.algorithm.id === algorithm().id"
+          (change)="pick(racer.algorithm.id)"
+        />
+        <span>{{ racer.algorithm.name }}</span>
+      </label>
+    }
+  </fieldset>
+}
+<fieldset>
+  <legend class="visually-hidden">Language</legend>
+  @for (option of languages; track option.id) {
+    <label class="chip">
+      <input
+        type="radio"
+        name="language"
+        [checked]="option.id === language()"
+        (change)="language.set(option.id)"
+      />
+      <span>{{ option.name }}</span>
+    </label>
+  }
+</fieldset>
+@if (source.error()) {
+  <p role="alert">The code couldn't load. Check your connection and try again.</p>
+  <button type="button" class="button" (click)="source.reload()">Try again</button>
+} @else {
+  <!-- Focusable, so the keyboard can scroll long lines. -->
+  <pre tabindex="0" [attr.aria-label]="algorithm().name + ' sort code'"><code>@for (part of parts(); track $index) {<span [class]="part.kind">{{ part.text }}</span>}</code></pre>
+}

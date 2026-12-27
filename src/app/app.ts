@@ -1,6 +1,8 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ALGORITHMS } from './algorithm';
 import { Bars } from './bars';
+import { Code } from './code';
+import { barColour } from './colour';
 import {
   MAX_RACERS,
   MAX_SIZE,
@@ -17,11 +19,25 @@ import { Learn } from './learn';
 import { Player } from './player';
 import { record } from './run';
 
+type Panel = 'explain' | 'code' | 'options';
+
+/** Pieces fly out to both sides of the winner's badge, then fall. */
+const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
+  x: (i % 2 ? 1 : -1) * (24 + ((i * 37) % 104)),
+  y: -8 - ((i * 23) % 56),
+  turn: 180 + ((i * 97) % 540),
+  colour: barColour(i / 27),
+}));
+
 @Component({
-  imports: [Bars, History3d, Learn],
+  imports: [Bars, Code, History3d, Learn],
   selector: 'app-root',
   templateUrl: './app.html',
-  host: { '(keydown.escape)': 'panel.set(null)' },
+  host: {
+    '(keydown.escape)': 'panel.set(null)',
+    '[class.open]': 'panel()',
+    '[class.wide]': "panel() === 'code'",
+  },
   styleUrl: './app.scss',
 })
 export class App {
@@ -35,7 +51,11 @@ export class App {
   protected readonly selected = signal(['heap']);
   protected readonly racing = computed(() => this.selected().length > 1);
   protected readonly view = signal<'2d' | '3d'>('3d');
-  protected readonly panel = signal<'explain' | 'options' | null>(null);
+  protected readonly panel = signal<Panel | null>(null);
+  protected readonly panelNames = { explain: 'Explain', code: 'Code', options: 'Options' };
+  protected readonly language = signal('js');
+  protected readonly confetti = CONFETTI;
+  protected readonly ordinals = ['1st', '2nd', '3rd', '4th'];
   protected readonly preset = signal<Preset | 'custom'>('random');
   protected readonly values = signal(makeValues('random', 44));
   protected readonly customError = signal('');
@@ -58,7 +78,7 @@ export class App {
       return {
         algorithm,
         run,
-        total,
+        steps: at,
         compares: run.compares[at],
         writes: run.writes[at],
         place: at === total ? totals.filter((other) => other < total).length + 1 : null,
@@ -160,7 +180,7 @@ export class App {
     this.say("This browser can't show 3D, so here are the flat bars");
   }
 
-  protected togglePanel(panel: 'explain' | 'options'): void {
+  protected togglePanel(panel: Panel): void {
     this.panel.update((open) => (open === panel ? null : panel));
   }
 

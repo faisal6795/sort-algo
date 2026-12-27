@@ -42,8 +42,18 @@ describe('App', () => {
       [25, 50, 75, 100],
     ]);
     // Bubble: 6 comparisons and 4 swaps. Merge: 5 comparisons and 8 overwrites.
-    expect(lanes[0].textContent).toContain('Place 1, 10 steps');
-    expect(lanes[1].textContent).toContain('Place 2, 13 steps');
+    const text = (lane: Element, part: string) =>
+      lane.querySelector(part)!.textContent.replace(/\s+/g, ' ').trim();
+    expect(lanes.map((lane) => text(lane, '.place'))).toEqual(['1st place', '2nd place']);
+    expect(lanes.map((lane) => text(lane, '.stats li:last-child'))).toEqual([
+      '10 steps',
+      '13 steps',
+    ]);
+    // Only the winner gets confetti.
+    expect(lanes.map((lane) => lane.querySelectorAll('.place i').length > 0)).toEqual([
+      true,
+      false,
+    ]);
   });
 
   it('keeps the first algorithm selected when a race ends', async () => {

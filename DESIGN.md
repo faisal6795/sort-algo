@@ -12,10 +12,10 @@ colors:
   muted-dark: '#a5aab2'
 typography:
   display:
-    fontFamily: "'Red Hat Display Variable', sans-serif"
-    fontSize: 'min(3rem, 10cqi, 18cqb)'
-    fontWeight: 500
-    lineHeight: 1.1
+    fontFamily: "'Bricolage Grotesque Variable', sans-serif"
+    fontSize: 'min(6rem, 12cqi, 20cqb)'
+    fontWeight: 800
+    lineHeight: 1
     letterSpacing: '-0.02em'
   body:
     fontFamily: "'Red Hat Display Variable', sans-serif"
@@ -24,8 +24,8 @@ typography:
     lineHeight: 1.5
 rounded:
   bar: '4px'
-  control: '10px'
-  play: '12px'
+  control: '8px'
+  play: '16px'
   panel: '16px'
 ---
 
@@ -33,48 +33,67 @@ rounded:
 
 ## Overview
 
-Matte coloured blocks stand on a plain table under one soft light. The blocks are the only colour on the page, so the eye goes to them first, then to the algorithm name, the counts and the controls. The app opens in 3D, with flat bars one tap away.
+Matte coloured blocks stand on a plain table under one soft light. The eye goes to the blocks and the large algorithm name first, then the counts and the controls. The app opens in 3D, with flat bars one tap away.
 
 ## Colors
 
-The page uses one neutral grey ramp, set as `light-dark()` pairs in `src/styles.scss`. There is no accent colour: play is a solid block of the text colour.
+The page uses one neutral grey ramp, set as `light-dark()` pairs in `src/styles.scss`. Play and the chosen algorithm are solid blocks of the text colour.
 
-Blocks run from the smallest value to the largest through `#d0702a`, `#dc574c`, `#cf4f88`, `#9a63cf`, `#4f7fdc`, `#1f8fa6`, `#2b9470`. All are mid-tones that reach at least 3:1 against both backgrounds, which `colour.spec.ts` checks.
+Colour appears in four places only: the blocks, the logo made from them, the winner's gold badge (`#ffc83d`) with its confetti, and keywords and numbers in code.
+
+Blocks run from the smallest value to the largest through `#d0702a`, `#dc574c`, `#cf4f88`, `#9a63cf`, `#4f7fdc`, `#1f8fa6`, `#2b9470`. All reach at least 3:1 against both backgrounds, which `colour.spec.ts` checks.
 
 | Block                        | Light theme           | Dark theme           |
 | ---------------------------- | --------------------- | -------------------- |
 | Being compared               | White, outlined in 2D | Grey, outlined in 2D |
 | Being swapped or overwritten | Near black            | White                |
 
-Both appear as small blocks beside the counts, which makes the counts the key.
+The icon tiles beside the counts use the same two colours, which makes them the key.
 
 ## Typography
 
-Red Hat Display throughout, served from the site. Weight 500 everywhere, 600 for counts and panel headings. Hierarchy comes from size and grey level. Figures that change use tabular numbers.
+- **Bricolage Grotesque 800:** the algorithm name and the wordmark, nothing else.
+- **Red Hat Display:** everything else, at 500, or 600 to 700 for counts, places and panel headings.
+- **System monospace:** code.
+
+Figures that change use tabular numbers.
 
 ## Elevation
 
 - The 3D view has one directional light with real shadows on the blocks and the ground.
-- The interface has no shadows. The panel and selected controls are one step lighter than the page, with a 1px outline.
+- The interface has no shadows. The panel and pressed tools are one step lighter than the page, with a 1px outline.
 
 ## Layout
 
-- The stage fills the window. The timeline and controls sit below it, aligned to the same edge: 1.5rem, or 1rem on phones and upright tablets.
+- Margins, padding and gaps are multiples of 8px. Only the smallest race lanes use 2px and 4px, inside their icons.
+- The bar on top holds the home link and the tools. The stage fills the middle. The timeline sits above play and the algorithms.
+- Buttons are at least 48px tall.
 - The scene starts below the name and counts, so text never sits on blocks.
-- Up to 64rem wide, algorithms move to their own row. Up to 48rem, or on upright tablets, panels open below the stage.
-- Phones held sideways keep all controls in one row.
+- On phones the tools become a bar along the bottom, play moves beside the timeline, and panels open below the stage. Upright tablets also open panels below the stage.
+- Lane contents follow the size of the lane, not the window.
+
+## Motion
+
+One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anything that opens. Reduced motion switches all of it off.
+
+- **Panels** open their own grid track, so the stage gives way instead of jumping.
+- **Buttons** shrink slightly when pressed. Tool icons make one small move on hover.
+- **The logo** swaps two of its blocks on hover, as the sorts do.
+- **The winner's confetti** is the one celebration. Nothing loops.
 
 ## Components
 
-- **Play:** 3rem square, text colour, 12px corners.
-- **Algorithms and tools:** muted text, 2.75rem tall. When on, they become a raised surface with an outline.
-- **Buttons:** raised surface, 1px outline, 10px corners.
-- **Sliders:** 0.25rem track with a 1rem round thumb. Keyboard focus rings the thumb. On touch screens the target is 2.75rem tall.
+- **Play:** 56px, or 48px on phones. Its icon turns between play and pause.
+- **Algorithms and languages:** muted text that becomes a solid block when chosen.
+- **Tools:** outline icon and label. When on, a raised surface with an outline.
+- **Counts:** icon tile, large number, label. Small race lanes keep the icon and the number.
+- **Place:** a badge beside the name, gold with a trophy for first place.
+- **Sliders:** 4px track with a 16px round thumb that grows on hover and while dragged. Keyboard focus rings the thumb.
 - **Focus:** 2px outline in the text colour.
 
 ## Do's and Don'ts
 
-- Do keep colour in the blocks. Don't tint backgrounds, text or controls.
+- Do keep colour to the four places above. Don't tint backgrounds, text or controls.
 - Do check new block colours against both backgrounds.
 - Do keep a second cue besides colour for the compared bars in 2D.
 - Don't add glows, gradients or shadows to the interface.

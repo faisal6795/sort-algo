@@ -7,7 +7,8 @@
     "start": "ng serve --open",
     "build": "ng build",
     "test": "ng test",
-    "format": "prettier --write src"
+    "check:code": "node tools/check-code.mjs",
+    "format": "prettier --write src tools"
   },
   "private": true,
   "engines": {
@@ -18,6 +19,7 @@
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@fontsource-variable/red-hat-display": "^6.0.0",
     "rxjs": "~7.8.0",
     "three": "^0.188.0",

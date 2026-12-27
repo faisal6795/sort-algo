@@ -21,7 +21,7 @@ export class Learn {
   constructor() {
     const host: HTMLElement = inject(ElementRef).nativeElement;
     afterRenderEffect(() => {
-      const panel = host.parentElement;
+      const panel = host.closest('.card');
       const active = this.line() !== undefined && host.querySelector('[aria-current]');
       if (!active || !panel) return;
       // Leave the panel alone once the reader has scrolled past the pseudocode.

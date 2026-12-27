@@ -5,7 +5,7 @@
     @for (text of algorithm().pseudocode; track $index) {
       <li
         [attr.aria-current]="line() === $index ? 'step' : null"
-        [style.padding-inline-start.rem]="0.75 + text.search(notSpace) * 0.6"
+        [style.padding-inline-start.rem]="0.5 + text.search(notSpace) * 0.5"
       >
         {{ text }}
       </li>
