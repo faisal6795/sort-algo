@@ -70,10 +70,6 @@ h1 {
     height: 2rem;
   }
 
-  rect {
-    transition: transform var(--slow);
-  }
-
   .small {
     fill: #dc574c;
   }
@@ -86,17 +82,87 @@ h1 {
     fill: #2b9470;
   }
 
-  /* The logo swaps two of its blocks, as the sorts do. */
   &:hover {
     background: var(--hover);
+  }
 
-    .small {
-      transform: translateX(20px);
-    }
+  /* The logo sorts itself once: the tall block goes to the front, then swaps its way back. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sorting {
+      overflow: visible;
 
-    .large {
-      transform: translateX(-20px);
+      rect {
+        animation: logo-small 1300ms cubic-bezier(0.45, 0, 0.2, 1);
+        transform-box: fill-box;
+        transform-origin: bottom;
+      }
+
+      .medium {
+        animation-name: logo-medium;
+      }
+
+      .large {
+        animation-name: logo-large, logo-hop;
+      }
     }
+  }
+}
+
+@keyframes logo-small {
+  28%,
+  38% {
+    translate: 10px;
+  }
+
+  62% {
+    translate: 0;
+  }
+}
+
+@keyframes logo-medium {
+  28%,
+  68% {
+    translate: 10px;
+  }
+
+  92% {
+    translate: 0;
+  }
+}
+
+@keyframes logo-large {
+  28%,
+  38% {
+    translate: -20px;
+  }
+
+  62%,
+  68% {
+    translate: -10px;
+  }
+
+  92% {
+    translate: 0;
+  }
+}
+
+/* Apart from the sideways move, so that never stops in mid-air. */
+@keyframes logo-hop {
+  12%,
+  48%,
+  78% {
+    transform: translateY(-4px) scaleY(1.04);
+  }
+
+  26%,
+  60%,
+  90% {
+    transform: scaleY(0.92);
+  }
+
+  36%,
+  66% {
+    transform: none;
   }
 }
 

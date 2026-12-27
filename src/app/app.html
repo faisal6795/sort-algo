@@ -1,13 +1,24 @@
 <header [inert]="covered()">
   <h1>
     <!-- A plain link: loading the page again is the start screen. -->
-    <a class="home" href="./" title="Back to the start screen">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
+    <a
+      class="home"
+      href="./"
+      title="Back to the start screen"
+      (mouseenter)="logoSorting.set(true)"
+      (focus)="logoSorting.set(true)"
+    >
+      <svg
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+        [class.sorting]="logoSorting()"
+        (animationend)="logoSorting.set(false)"
+      >
         <rect class="small" x="2" y="18" width="8" height="12" rx="2" />
         <rect class="medium" x="12" y="10" width="8" height="20" rx="2" />
         <rect class="large" x="22" y="2" width="8" height="28" rx="2" />
       </svg>
-      Sorting Algorithm
+      Sorting Algorithms
     </a>
   </h1>
   <div class="tools">

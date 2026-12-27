@@ -5,7 +5,7 @@ primary_target: "src/app/app.html"
 related_targets: []
 ---
 
-# Direction contract: Sorting Algorithm
+# Direction contract: Sorting Algorithms
 
 - **World:** matte coloured blocks standing on a plain table under one soft light.
 - **Order of attention:** blocks, algorithm name, counts, controls.

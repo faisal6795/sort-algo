@@ -1,4 +1,4 @@
-# Sorting Algorithm
+# Sorting Algorithms
 
 A visual representation of some of the most common sorting algorithms for better understanding of the concepts behind each of them.
 

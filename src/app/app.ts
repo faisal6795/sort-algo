@@ -71,6 +71,7 @@ export class App {
 
   /** Ids of the algorithms on screen. More than one makes it a race. */
   protected readonly selected = signal(['heap']);
+  protected readonly logoSorting = signal(false);
   protected readonly racing = computed(() => this.selected().length > 1);
   protected readonly view = signal<'2d' | '3d'>('3d');
   protected readonly tabs = TABS;

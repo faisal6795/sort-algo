@@ -1,5 +1,5 @@
 ---
-name: Sorting Algorithm
+name: Sorting Algorithms
 description: Matte coloured blocks on a plain table, with quiet controls.
 colors:
   bg-light: '#f1f2f3'
@@ -29,7 +29,7 @@ rounded:
   panel: '16px'
 ---
 
-# Design System: Sorting Algorithm
+# Design System: Sorting Algorithms
 
 ## Overview
 
@@ -86,7 +86,7 @@ One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anyth
 - **The details panel** opens its own grid track on desktop, so the stage gives way before it arrives. The bottom sheet rises from the bottom edge, follows a finger down, and leaves the same way.
 - **Tabs and the theme switch** slide their marker to the new choice.
 - **Buttons** shrink slightly when pressed. Tool icons make one small move on hover.
-- **The logo** swaps two of its blocks on hover, as the sorts do.
+- **The logo** sorts itself once on hover or keyboard focus: the tall block goes to the front, then swaps its way back.
 - **The winner's confetti** is the one celebration. Nothing loops.
 
 ## Components
