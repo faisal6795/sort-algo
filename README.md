@@ -15,21 +15,33 @@ A visual representation of some of the most common sorting algorithms for better
 - Random, nearly sorted, reversed, duplicate-heavy or your own numbers, shareable by link
 - Opens in 3D, where every step is a row of blocks receding into the past, with flat bars one tap away
 - Pseudocode that follows the current step, with time and memory costs
-- Optimised code for every algorithm in JavaScript, Python, Java, C, C++, C# and Go
+- Optimised code for every algorithm in JavaScript, TypeScript, Python, Java, C, C++, C#, Go, Rust,
+  Swift, Kotlin and PHP
 - Light and dark themes
+- Explanation, code and options in one tabbed panel, which is a bottom sheet on phones
+- Space plays or pauses and Escape closes the panel
 
 Built with Angular 22. Requires Node 22.22+, 24.15+ or 26+.
 
 ## Commands
 
-| Command              | What it does                                         |
-| -------------------- | ---------------------------------------------------- |
-| `npm install`        | Install dependencies                                 |
-| `npm start`          | Dev server at `http://localhost:4200/`               |
-| `npm run build`      | Production build in `dist/`, served from `/sorting/` |
-| `npm test`           | Unit tests (Vitest)                                  |
-| `npm run check:code` | Run every code sample whose compiler is installed    |
-| `npm run format`     | Format `src` and `tools` with Prettier               |
+| Command                 | What it does                                         |
+| ----------------------- | ---------------------------------------------------- |
+| `npm install`           | Install dependencies                                 |
+| `npm start`             | Dev server at `http://localhost:4200/`               |
+| `npm run build`         | Production build in `dist/`, served from `/sorting/` |
+| `npm test`              | Unit tests (Vitest)                                  |
+| `npm run check:code`    | Run every code sample whose compiler is installed    |
+| `npm run check:browser` | Build, then check the 3D view and dragging in Chrome |
+| `npm run format`        | Format `src` and `tools` with Prettier               |
+
+## Publishing
+
+The live site, <https://faisal6795.github.io/sorting/>, is the `sorting` folder of the
+[faisal6795.github.io](https://github.com/faisal6795/faisal6795.github.io) repository. To update it,
+run `npm run build`, replace everything in that folder with the contents of `dist/`, and push.
+
+The build only works at `/sorting/`. For another address, change `baseHref` in `angular.json`.
 
 ## Adding an algorithm
 

@@ -13,7 +13,7 @@ colors:
 typography:
   display:
     fontFamily: "'Bricolage Grotesque Variable', sans-serif"
-    fontSize: 'min(6rem, 12cqi, 20cqb)'
+    fontSize: 'min(5rem, 5.5vw, 18cqb)'
     fontWeight: 800
     lineHeight: 1
     letterSpacing: '-0.02em'
@@ -48,7 +48,9 @@ Blocks run from the smallest value to the largest through `#d0702a`, `#dc574c`, 
 | Being compared               | White, outlined in 2D | Grey, outlined in 2D |
 | Being swapped or overwritten | Near black            | White                |
 
-The icon tiles beside the counts use the same two colours, which makes them the key.
+The icon tiles beside the counts all look the same: a raised surface with a thin outline.
+
+The interactive "How it works" section has the one tinted surface, a faint blue (`--session`), so it stands out from the reading around it.
 
 ## Typography
 
@@ -61,22 +63,28 @@ Figures that change use tabular numbers.
 ## Elevation
 
 - The 3D view has one directional light with real shadows on the blocks and the ground.
-- The interface has no shadows. The panel and pressed tools are one step lighter than the page, with a 1px outline.
+- The details panel floats, so it has one soft neutral shadow. Nothing else in the interface has one.
+- The panel and pressed tools are one step lighter than the page, with a 1px outline.
 
 ## Layout
 
 - Margins, padding and gaps are multiples of 8px. Only the smallest race lanes use 2px and 4px, inside their icons.
 - The bar on top holds the home link and the tools. The stage fills the middle. The timeline sits above play and the algorithms.
-- Buttons are at least 48px tall.
+- Content keeps 40px from the sides of the window, and 24px on phones.
+- Buttons have at least 48px of height to press.
+- The details panel has 24px of padding on all four sides.
+- The counts always sit under the algorithm name. The name is sized from the window, so they stay put when the panel opens.
 - The scene starts below the name and counts, so text never sits on blocks.
-- On phones the tools become a bar along the bottom, play moves beside the timeline, and panels open below the stage. Upright tablets also open panels below the stage.
+- On phones the tools become a bar along the bottom, and play moves beside the timeline.
+- Explain, Code and Options are tabs in one details panel. On desktop it opens beside the stage. On phones and upright tablets it is a bottom sheet over everything.
 - Lane contents follow the size of the lane, not the window.
 
 ## Motion
 
 One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anything that opens. Reduced motion switches all of it off.
 
-- **Panels** open their own grid track, so the stage gives way instead of jumping.
+- **The details panel** opens its own grid track on desktop, so the stage gives way before it arrives. The bottom sheet rises from the bottom edge, follows a finger down, and leaves the same way.
+- **Tabs and the theme switch** slide their marker to the new choice.
 - **Buttons** shrink slightly when pressed. Tool icons make one small move on hover.
 - **The logo** swaps two of its blocks on hover, as the sorts do.
 - **The winner's confetti** is the one celebration. Nothing loops.
@@ -88,12 +96,14 @@ One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anyth
 - **Tools:** outline icon and label. When on, a raised surface with an outline.
 - **Counts:** icon tile, large number, label. Small race lanes keep the icon and the number.
 - **Place:** a badge beside the name, gold with a trophy for first place.
-- **Sliders:** 4px track with a 16px round thumb that grows on hover and while dragged. Keyboard focus rings the thumb.
+- **Sliders:** the timeline has a 4px track and a 16px thumb. In the panel they have an 8px track, a 24px thumb and a button at each end for exact steps.
+- **Tooltips:** every button that shows only an icon names itself on hover and keyboard focus. The text is its `aria-label`.
+- **How it works:** its own section with a solid play button. The lines arrive one after another and one ring spreads from play when the panel opens.
 - **Focus:** 2px outline in the text colour.
 
 ## Do's and Don'ts
 
-- Do keep colour to the four places above. Don't tint backgrounds, text or controls.
+- Do keep colour to the four places above. Apart from "How it works", don't tint backgrounds, text or controls.
 - Do check new block colours against both backgrounds.
 - Do keep a second cue besides colour for the compared bars in 2D.
-- Don't add glows, gradients or shadows to the interface.
+- Don't add glows or gradients to the interface, or shadows to anything but the details panel.

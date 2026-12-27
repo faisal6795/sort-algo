@@ -1,30 +1,75 @@
-/* One column in the side panel, two when the panel spans a tablet. */
 :host {
   display: block;
-  columns: 19rem;
-  column-gap: 3rem;
 }
 
-ol,
-dl {
-  break-inside: avoid;
+/* The part to play with. Its own surface and solid play button set it apart from the reading. */
+.session {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border-radius: 8px;
+  background: var(--session);
+
+  h3 {
+    font-size: 1.25rem;
+  }
 }
 
-h3 {
-  break-after: avoid;
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1rem;
+
+  p {
+    margin: 0 0 0 auto;
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  svg {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: currentColor;
+  }
+}
+
+/* One ring spreads from it when the panel opens. */
+.play {
+  background: var(--text);
+  color: var(--bg);
+  animation: ring 1200ms 480ms var(--ease);
+
+  &:hover {
+    background: var(--strong-hover);
+  }
+}
+
+@keyframes ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--text) 40%, transparent);
+  }
+
+  to {
+    box-shadow: 0 0 0 1rem transparent;
+  }
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    translate: -0.5rem 0;
+  }
 }
 
 h3 {
   font-size: 1rem;
   font-weight: 600;
-
-  &:not(:first-child) {
-    margin-top: 2rem;
-  }
 }
 
 p {
-  margin-top: 0.5rem;
   color: var(--muted);
 }
 
@@ -37,6 +82,7 @@ ol {
 }
 
 li {
+  animation: line-in var(--slow) calc(var(--line) * 48ms + 120ms) backwards;
   padding-inline-end: 0.5rem;
   border-radius: 4px;
   transition:

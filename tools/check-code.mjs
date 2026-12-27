@@ -4,9 +4,11 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const code = new URL('../public/code/', import.meta.url);
+const tsc = fileURLToPath(new URL('../node_modules/.bin/tsc', import.meta.url));
 const algorithms = [...new Set(readdirSync(code).map((file) => file.split('.')[0]))];
 const random = (n, spread) =>
   Array.from({ length: n }, () => Math.floor((Math.random() - 0.5) * spread));
@@ -95,6 +97,37 @@ const languages = {
     'main.go',
     `package main\n\nimport "fmt"\n\n${source}\nfunc main() {\n\tfor _, a := range [][]${id === 'radix' ? 'int32' : 'int'}{${braces('{', '}')}} {\n\t\t${id}Sort(a)\n\t\tfor i, v := range a {\n\t\t\tif i > 0 {\n\t\t\t\tfmt.Print(" ")\n\t\t\t}\n\t\t\tfmt.Print(v)\n\t\t}\n\t\tfmt.Println()\n\t}\n}\n`,
     [['go', 'run', 'main.go']],
+  ],
+  ts: (id, source) => [
+    'main.ts',
+    `${source}\nfor (const a of ${JSON.stringify(lists)}) { ${id}Sort(a); console.log(a.join(' ')); }`,
+    [
+      [tsc, '--strict', '--noEmit', '--target', 'es2022', 'main.ts'],
+      ['node', 'main.ts'],
+    ],
+  ],
+  rs: (id, source) => [
+    'main.rs',
+    `${source}\nfn main() { let lists: Vec<Vec<i32>> = vec![${braces('vec![', ']')}]; for mut a in lists { ${id}_sort(&mut a); println!("{}", a.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(" ")); } }`,
+    [['rustc', '-D', 'warnings', 'main.rs'], ['./main']],
+  ],
+  kt: (id, source) => [
+    'main.kt',
+    `${source}\nfun main() { for (a in listOf(${braces('intArrayOf(', ')').replace('-2147483648', 'Int.MIN_VALUE')})) { ${id}Sort(a); println(a.joinToString(" ")) } }`,
+    [
+      ['kotlinc', '-Werror', 'main.kt', '-include-runtime', '-d', 'main.jar'],
+      ['java', '-jar', 'main.jar'],
+    ],
+  ],
+  swift: (id, source) => [
+    'main.swift',
+    `${source}\nlet lists: [[${id === 'radix' ? 'Int32' : 'Int'}]] = [${braces('[', ']')}]\nfor list in lists { var a = list; ${id}Sort(&a); print(a.map { String($0) }.joined(separator: " ")) }`,
+    [['swiftc', '-warnings-as-errors', 'main.swift'], ['./main']],
+  ],
+  php: (id, source) => [
+    'main.php',
+    `${source}\nforeach ([${braces('[', ']')}] as $a) { ${id}Sort($a); echo implode(' ', $a), "\\n"; }`,
+    [['php', 'main.php']],
   ],
 };
 

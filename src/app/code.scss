@@ -4,15 +4,40 @@
   min-width: 0;
 }
 
+.area {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
 .top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0 1rem;
+
+  h3 {
+    margin-right: auto;
+  }
+}
+
+label:has(select) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.button {
-  min-width: 8rem;
+.status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 h3 {
@@ -38,10 +63,8 @@ fieldset {
 
 pre {
   margin: 0;
-  padding: 1rem;
+  padding: 0.5rem 1rem 1rem;
   overflow-x: auto;
-  border-radius: 8px;
-  background: var(--bg);
   font:
     400 0.8125rem/1.5rem ui-monospace,
     'SF Mono',
@@ -50,6 +73,10 @@ pre {
     monospace;
   tab-size: 4;
   scrollbar-color: var(--muted) transparent;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
 }
 
 .comment {

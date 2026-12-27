@@ -1,4 +1,6 @@
-import { highlight } from './code';
+import { existsSync } from 'node:fs';
+import { ALGORITHMS } from './algorithm';
+import { LANGUAGES, highlight } from './code';
 
 describe('highlight', () => {
   const marked = (source: string, language: string) =>
@@ -24,5 +26,12 @@ describe('highlight', () => {
       { text: '2', kind: 'number' },
       { text: '# half', kind: 'comment' },
     ]);
+  });
+});
+
+describe('code samples', () => {
+  it('exist for every algorithm in every language', () => {
+    const files = ALGORITHMS.flatMap((a) => LANGUAGES.map((l) => `public/code/${a.id}.${l.id}`));
+    expect(files.filter((file) => !existsSync(file))).toEqual([]);
   });
 });

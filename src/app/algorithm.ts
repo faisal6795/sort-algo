@@ -25,21 +25,21 @@ export interface Racer {
 function heapSort(r: Recorder): void {
   let end = r.size;
 
-  function siftDown(root: number): void {
+  function siftDown(root: number, compareLine: number, swapLine: number): void {
     const left = 2 * root + 1;
     const right = left + 1;
     let max = root;
-    if (left < end && r.compare(left, max, 4) > 0) max = left;
-    if (right < end && r.compare(right, max, 4) > 0) max = right;
+    if (left < end && r.compare(left, max, compareLine) > 0) max = left;
+    if (right < end && r.compare(right, max, compareLine) > 0) max = right;
     if (max === root) return;
-    r.swap(root, max, 6);
-    siftDown(max);
+    r.swap(root, max, swapLine);
+    siftDown(max, compareLine, swapLine);
   }
 
-  for (let i = Math.floor(end / 2) - 1; i >= 0; i--) siftDown(i);
+  for (let i = Math.floor(end / 2) - 1; i >= 0; i--) siftDown(i, 0, 0);
   while (end > 1) {
     r.swap(0, --end, 2);
-    siftDown(0);
+    siftDown(0, 4, 6);
   }
 }
 

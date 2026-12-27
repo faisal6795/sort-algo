@@ -1,4 +1,17 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  Signal,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ALGORITHMS } from './algorithm';
 import { Bars } from './bars';
 import { Code } from './code';
@@ -19,14 +32,22 @@ import { Learn } from './learn';
 import { Player } from './player';
 import { record } from './run';
 
-type Panel = 'explain' | 'code' | 'options';
+const TABS = ['Explain', 'Code', 'Options'] as const;
 
-/** Pieces fly out to both sides of the winner's badge, then fall. */
-const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
-  x: (i % 2 ? 1 : -1) * (24 + ((i * 37) % 104)),
-  y: -8 - ((i * 23) % 56),
-  turn: 180 + ((i * 97) % 540),
-  colour: barColour(i / 27),
+/** Screens where the details are a bottom sheet. Keep in step with the sheet mixin in app.scss. */
+const SHEET =
+  '(max-width: 48rem), (max-width: 64rem) and (orientation: portrait), (max-height: 30rem)';
+
+/** The speeds that the slower and faster buttons stop at. */
+const SPEEDS = [1, 2, 5, 10, 20, 30, 50, 100, 200, 500, 1000];
+
+/** Pieces burst out all round the winner's badge, then flutter down. */
+const CONFETTI = Array.from({ length: 72 }, (_, i) => ({
+  x: (i % 2 ? 1 : -1) * (16 + ((i * 53) % 240)),
+  y: 24 - ((i * 37) % 128),
+  turn: 360 + ((i * 97) % 720),
+  wait: (i * 29) % 240,
+  colour: i % 6 ? barColour((i % 12) / 11) : 'var(--gold)',
 }));
 
 @Component({
@@ -34,9 +55,9 @@ const CONFETTI = Array.from({ length: 28 }, (_, i) => ({
   selector: 'app-root',
   templateUrl: './app.html',
   host: {
-    '(keydown.escape)': 'panel.set(null)',
-    '[class.open]': 'panel()',
-    '[class.wide]': "panel() === 'code'",
+    '(document:keydown)': 'onKey($event)',
+    '(document:keyup)': 'onKey($event)',
+    '[class.open]': 'open()',
   },
   styleUrl: './app.scss',
 })
@@ -51,14 +72,34 @@ export class App {
   protected readonly selected = signal(['heap']);
   protected readonly racing = computed(() => this.selected().length > 1);
   protected readonly view = signal<'2d' | '3d'>('3d');
-  protected readonly panel = signal<Panel | null>(null);
-  protected readonly panelNames = { explain: 'Explain', code: 'Code', options: 'Options' };
+  protected readonly tabs = TABS;
+  protected readonly tab = signal<(typeof TABS)[number]>('Explain');
+  protected readonly open = signal(false);
+  protected readonly sheet = this.media(SHEET);
+  /** An open sheet lies over everything else. */
+  protected readonly covered = computed(() => this.open() && this.sheet());
+  private readonly details = viewChild.required<ElementRef<HTMLElement>>('details');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly injector = inject(Injector);
+
+  private readonly theme = signal(document.documentElement.style.colorScheme);
+  private readonly systemDark = this.media('(prefers-color-scheme: dark)');
+  protected readonly dark = computed(() =>
+    this.theme() ? this.theme() === 'dark' : this.systemDark(),
+  );
+
+  protected readonly canShare = 'share' in navigator;
   protected readonly language = signal('js');
   protected readonly confetti = CONFETTI;
   protected readonly ordinals = ['1st', '2nd', '3rd', '4th'];
   protected readonly preset = signal<Preset | 'custom'>('random');
   protected readonly values = signal(makeValues('random', 44));
   protected readonly customError = signal('');
+  /** Says how sharing went, until the numbers or algorithms change. */
+  protected readonly shareStatus = linkedSignal({
+    source: () => [this.values(), this.selected()],
+    computation: () => '',
+  });
   protected readonly message = signal('');
   private messageTimer?: ReturnType<typeof setTimeout>;
 
@@ -104,20 +145,37 @@ export class App {
     this.player.stepsPerSecond.set(Math.round(10 ** level));
   }
 
-  protected nextTheme(): 'light' | 'dark' {
-    const current =
-      document.documentElement.style.colorScheme ||
-      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    return current === 'dark' ? 'light' : 'dark';
+  protected nudgeSpeed(by: 1 | -1): void {
+    const now = this.player.stepsPerSecond();
+    const next = by > 0 ? SPEEDS.find((s) => s > now) : SPEEDS.filter((s) => s < now).at(-1);
+    if (next) this.player.stepsPerSecond.set(next);
   }
 
   protected toggleTheme(): void {
-    const next = this.nextTheme();
+    const next = this.dark() ? 'light' : 'dark';
     document.documentElement.style.colorScheme = next;
+    this.theme.set(next);
     try {
       localStorage.setItem('theme', next);
     } catch {
       // Storage can be blocked. The theme then lasts until the page is reloaded.
+    }
+  }
+
+  /** Space plays or pauses and Escape closes the panel, wherever the focus is. */
+  protected onKey(event: KeyboardEvent): void {
+    if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    const pressed = event.type === 'keydown' && !event.repeat;
+    if (event.key === ' ' && !target.matches('[type=text]')) {
+      // Stopping both events keeps Space from also pressing the focused button.
+      event.preventDefault();
+      if (pressed) this.player.toggle();
+    } else if (event.key === 'Enter' && pressed && target.matches('[type=checkbox]')) {
+      // Checkboxes normally answer only to Space.
+      target.click();
+    } else if (event.key === 'Escape' && pressed && this.open()) {
+      this.setOpen(false);
     }
   }
 
@@ -163,15 +221,31 @@ export class App {
     }
   }
 
-  protected async copyLink(): Promise<void> {
+  /** The address of the numbers and algorithms on screen. */
+  private link(): string {
     const hash = toHash({ values: this.values(), algorithms: this.selected() });
-    // Unlike setting location.hash, this doesn't fire hashchange and restart the sort.
-    history.replaceState(null, '', location.pathname + location.search + hash);
+    return new URL(hash, location.href).href;
+  }
+
+  protected async copyLink(): Promise<void> {
     try {
-      await navigator.clipboard.writeText(location.href);
-      this.say('Link copied');
+      await navigator.clipboard.writeText(this.link());
+      this.shareStatus.set('Link copied');
     } catch {
-      this.say('Copy the link from the address bar');
+      // Unlike setting location.hash, this doesn't fire hashchange and restart the sort.
+      history.replaceState(null, '', this.link());
+      this.shareStatus.set('Copy it from the address bar');
+    }
+  }
+
+  /** Opens the system's own share sheet. */
+  protected async shareLink(): Promise<void> {
+    this.shareStatus.set('');
+    try {
+      await navigator.share({ title: document.title, url: this.link() });
+    } catch (error) {
+      // Closing the share sheet also lands here.
+      if ((error as Error).name !== 'AbortError') this.shareStatus.set("Couldn't share");
     }
   }
 
@@ -180,8 +254,70 @@ export class App {
     this.say("This browser can't show 3D, so here are the flat bars");
   }
 
-  protected togglePanel(panel: Panel): void {
-    this.panel.update((open) => (open === panel ? null : panel));
+  protected setOpen(open: boolean): void {
+    this.open.set(open);
+    this.shareStatus.set('');
+    if (open && !this.sheet()) return;
+    // The sheet takes the focus, and closing gives it back.
+    afterNextRender(() => (open ? this.focusTab() : this.details().nativeElement.focus()), {
+      injector: this.injector,
+    });
+  }
+
+  protected moveTab(event: KeyboardEvent): void {
+    const last = TABS.length - 1;
+    const at = TABS.indexOf(this.tab());
+    const to = {
+      ArrowLeft: at ? at - 1 : last,
+      ArrowRight: at < last ? at + 1 : 0,
+      Home: 0,
+      End: last,
+    }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    this.tab.set(TABS[to]);
+    this.focusTab();
+  }
+
+  private focusTab(): void {
+    this.panel()!.nativeElement.querySelector<HTMLElement>(`#tab-${this.tab()}`)!.focus();
+  }
+
+  /** Lets the sheet follow a finger down, and closes it after a long or quick pull. */
+  protected drag(down: PointerEvent, grip: HTMLElement, panel: HTMLElement): void {
+    if (!this.sheet() || !down.isPrimary) return;
+    let moved = 0;
+    const listening = new AbortController();
+    const move = (event: PointerEvent) => {
+      moved = Math.max(0, event.clientY - down.clientY);
+      // Less than this is still a tap on a tab.
+      if (moved < 8 && !panel.classList.contains('dragging')) return;
+      grip.setPointerCapture(down.pointerId);
+      panel.classList.add('dragging');
+      panel.style.setProperty('--drag', `${moved}px`);
+    };
+    const end = (event: PointerEvent) => {
+      listening.abort();
+      if (!panel.classList.contains('dragging')) return;
+      panel.classList.remove('dragging');
+      const speed = moved / (event.timeStamp - down.timeStamp);
+      const far = moved > panel.clientHeight / 4 || (moved > 40 && speed > 0.5);
+      if (event.type === 'pointerup' && far) this.setOpen(false);
+      else panel.style.removeProperty('--drag');
+    };
+    const { signal } = listening;
+    addEventListener('pointermove', move, { signal });
+    addEventListener('pointerup', end, { signal });
+    addEventListener('pointercancel', end, { signal });
+  }
+
+  private media(query: string): Signal<boolean> {
+    const list = matchMedia(query);
+    const matches = signal(list.matches);
+    const update = () => matches.set(list.matches);
+    list.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => list.removeEventListener('change', update));
+    return matches;
   }
 
   private say(text: string): void {
@@ -194,7 +330,7 @@ export class App {
     if (!location.hash) return;
     const setup = fromHash(location.hash);
     if (!setup) {
-      this.say("This link doesn't work, so you're seeing random numbers");
+      this.say("This link doesn't work");
       return;
     }
     this.selected.set(setup.algorithms);

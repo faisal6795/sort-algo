@@ -86,4 +86,95 @@ describe('App', () => {
     expect(page.querySelectorAll('.bar').length).toBe(44);
     expect(page.querySelector('[role=status]')!.textContent).toContain("doesn't work");
   });
+
+  it('plays with Space, except while typing, and closes the panel with Escape', async () => {
+    const { fixture, page } = await render();
+    const player = TestBed.inject(Player);
+    const button = (name: string) =>
+      [...page.querySelectorAll('button')].find((b) => b.textContent.trim() === name)!;
+    const press = (target: Element, key: string) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    document.body.append(page);
+
+    // Stopping the event keeps the focused button from being pressed as well.
+    expect(press(button('Race'), ' ').defaultPrevented).toBe(true);
+    expect(player.playing()).toBe(true);
+    press(page, ' ');
+    expect(player.playing()).toBe(false);
+
+    button('Details').click();
+    await fixture.whenStable();
+    button('Options').click();
+    await fixture.whenStable();
+    const source = page.querySelector('select')!;
+    source.value = 'custom';
+    source.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(press(page.querySelector('[type=text]')!, ' ').defaultPrevented).toBe(false);
+    expect(player.playing()).toBe(false);
+
+    press(page, 'Escape');
+    await fixture.whenStable();
+    expect(button('Details').getAttribute('aria-expanded')).toBe('false');
+    press(page, 'Escape');
+    await fixture.whenStable();
+    expect(button('Details').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('moves between the tabs with the arrow keys', async () => {
+    const { fixture, page } = await render();
+    page.querySelector<HTMLButtonElement>('.details')!.click();
+    await fixture.whenStable();
+    const selected = () => page.querySelector('[role=tab][aria-selected=true]')!;
+    const press = async (key: string) => {
+      selected().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await fixture.whenStable();
+    };
+    expect(selected().textContent.trim()).toBe('Explain');
+    await press('ArrowLeft');
+    expect(selected().textContent.trim()).toBe('Options');
+    await press('ArrowRight');
+    await press('ArrowRight');
+    expect(selected().textContent.trim()).toBe('Code');
+    expect(page.querySelector('[role=tabpanel] app-code')).toBeTruthy();
+  });
+
+  it('offers to randomize only lists that can change', async () => {
+    const { fixture, page } = await render();
+    const click = async (name: string) => {
+      [...page.querySelectorAll('button')].find((b) => b.textContent.trim() === name)!.click();
+      await fixture.whenStable();
+    };
+    await click('Details');
+    await click('Options');
+    expect(page.textContent).toContain('Randomize List');
+    const source = page.querySelector('select')!;
+    source.value = 'reversed';
+    source.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(page.textContent).not.toContain('Randomize List');
+  });
+
+  it('copies a link without touching the address, and forgets it when the numbers change', async () => {
+    let copied = '';
+    const writeText = async (text: string) => void (copied = text);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const { fixture, page } = await render();
+    const click = async (name: string) => {
+      [...page.querySelectorAll('button')].find((b) => b.textContent.trim() === name)!.click();
+      await fixture.whenStable();
+    };
+    await click('Details');
+    await click('Options');
+    await click('Copy link');
+    const status = page.querySelector('aside [role=status]')!;
+    expect(copied).toMatch(/#values=[\d,]+&algorithms=heap$/);
+    expect(location.hash).toBe('');
+    expect(status.textContent).toBe('Link copied');
+    await click('Randomize List');
+    expect(status.textContent).toBe('');
+  });
 });

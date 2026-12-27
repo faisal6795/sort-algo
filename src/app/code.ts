@@ -2,18 +2,23 @@ import { Component, computed, input, model, resource, signal } from '@angular/co
 import { Racer } from './algorithm';
 
 /** Ids are the file extensions in public/code. */
-const LANGUAGES = [
+export const LANGUAGES = [
   { id: 'js', name: 'JavaScript' },
+  { id: 'ts', name: 'TypeScript' },
   { id: 'py', name: 'Python' },
   { id: 'java', name: 'Java' },
   { id: 'c', name: 'C' },
   { id: 'cpp', name: 'C++' },
   { id: 'cs', name: 'C#' },
   { id: 'go', name: 'Go' },
+  { id: 'rs', name: 'Rust' },
+  { id: 'swift', name: 'Swift' },
+  { id: 'kt', name: 'Kotlin' },
+  { id: 'php', name: 'PHP' },
 ];
 
 const WORDS =
-  'and bool break class const constexpr def elif else false final for foreach from func function if in int int32 let new not or public range readonly return static struct true uint32 var void while';
+  'and array as bool break class const constexpr def downTo elif else elseif false final fn for foreach from fun func function i32 if in inout int int32 let loop mut new not number or public range readonly return static step struct true u32 uint32 until ushr usize val var vec void where while xor';
 const token = (comment: string) =>
   new RegExp(
     `(?<comment>${comment}.*)|(?<number>\\b\\d\\w*)|(?<word>#include|\\b(?:${WORDS.replaceAll(' ', '|')})\\b)`,
@@ -62,7 +67,7 @@ export class Code {
   protected readonly parts = computed(() =>
     this.source.hasValue() ? highlight(this.source.value(), this.language()) : [],
   );
-  protected readonly copyLabel = signal('Copy code');
+  protected readonly copyStatus = signal('');
 
   protected pick(id: string): void {
     this.picked.set(id);
@@ -71,10 +76,10 @@ export class Code {
   protected async copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.source.value()!);
-      this.copyLabel.set('Copied');
+      this.copyStatus.set('Copied');
     } catch {
-      this.copyLabel.set("Couldn't copy");
+      this.copyStatus.set("Couldn't copy");
     }
-    setTimeout(() => this.copyLabel.set('Copy code'), 2000);
+    setTimeout(() => this.copyStatus.set(''), 2000);
   }
 }

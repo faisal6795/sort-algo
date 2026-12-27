@@ -106,13 +106,16 @@ export class History3d {
   private length = 1;
   private front = 0;
 
+  /** Stands still once this run is finished, so its picture isn't drawn again. */
+  private readonly at = computed(() => Math.min(this.player.position(), this.run().steps.length));
+
   constructor() {
     afterNextRender(() => this.start());
     effect(() => {
       if (this.ready()) this.build(this.run(), this.longest());
     });
     effect(() => {
-      if (this.ready()) this.show(this.run(), this.player.position());
+      if (this.ready()) this.show(this.run(), this.at());
     });
     inject(DestroyRef).onDestroy(() => {
       this.resizeObserver?.disconnect();
@@ -189,6 +192,8 @@ export class History3d {
     // Out of the layout, so the canvas can't resize the element it is measured from.
     this.renderer.domElement.style.position = 'absolute';
     stage.append(this.renderer.domElement);
+    // Three.js recovers its own state first, but doesn't draw.
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => this.redraw());
 
     this.renderer.shadowMap.enabled = true;
     this.ground.receiveShadow = true;
@@ -264,10 +269,9 @@ export class History3d {
     this.present = present;
   }
 
-  private show(run: Run, position: number): void {
+  private show(run: Run, at: number): void {
     const { past, present, rowSteps } = this;
     if (!past || !present) return;
-    const at = Math.min(position, run.steps.length);
     const firstHidden = rowSteps.findIndex((step) => step > at);
     past.count = (firstHidden < 0 ? rowSteps.length : firstHidden) * run.size;
 
@@ -283,8 +287,8 @@ export class History3d {
     present.instanceMatrix.needsUpdate = true;
     present.instanceColor!.needsUpdate = true;
     this.sun.shadow.needsUpdate = true;
-    // The shared position, not this run's own, so racers stay at one scale.
-    this.front = this.rowZ(position / this.stepsPerRow + 2);
+    // This run's own position, so a finished racer keeps its size while the others play on.
+    this.front = this.rowZ(at / this.stepsPerRow + 2);
     // Once turned by hand, the view stays where it was put.
     if (!this.moved()) this.fit();
     this.render();
@@ -294,7 +298,11 @@ export class History3d {
     const style = getComputedStyle(this.stage()!.nativeElement);
     this.compare.set(style.getPropertyValue('--compare'));
     this.write.set(style.getPropertyValue('--write'));
-    if (this.ready()) this.show(this.run(), this.player.position());
+    this.redraw();
+  }
+
+  private redraw(): void {
+    if (this.ready()) this.show(this.run(), this.at());
   }
 
   private rowZ(row: number): number {

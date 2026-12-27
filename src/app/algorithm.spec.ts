@@ -49,3 +49,13 @@ describe('step counts', () => {
     expect(count('radix', INPUTS['shuffled'])).toBe(0);
   });
 });
+
+describe('heap sort', () => {
+  it('points at the building line until the heap is built', () => {
+    const { steps } = record(ALGORITHMS.find((a) => a.id === 'heap')!.sort, INPUTS['shuffled']);
+    const built = steps.findIndex((step) => step.line === 2);
+    expect(built).toBeGreaterThan(0);
+    expect(steps.slice(0, built).every((step) => step.line === 0)).toBe(true);
+    expect(steps.slice(built).some((step) => step.line === 0)).toBe(false);
+  });
+});

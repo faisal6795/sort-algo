@@ -26,7 +26,7 @@ Every sort is recorded first and then played back, so any moment can be paused, 
 - Race two to four algorithms on the same numbers
 - Presets, custom numbers (2 to 100 values from 1 to 999) and shareable links
 - 2D bars and 3D history
-- Optimised code for each algorithm in seven languages, copied with one click
+- Optimised code for each algorithm in twelve languages, copied with one click
 - Pseudocode that follows the current step, with time and memory costs
 - Light and dark themes
 

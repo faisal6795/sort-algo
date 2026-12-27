@@ -1,22 +1,27 @@
+/* Screens where the details are a bottom sheet. Keep in step with SHEET in app.ts. */
+@mixin sheet {
+  @media (max-width: 48rem), (max-width: 64rem) and (orientation: portrait), (max-height: 30rem) {
+    @content;
+  }
+}
+
 /* Margins, padding and gaps are all multiples of 0.5rem (8px). */
 :host {
   --edge: 1.5rem;
   --panel: 0rem;
+  --spread: 1;
 
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel);
   grid-template-areas: 'bar bar' 'stage panel' 'controls controls';
   height: 100dvh;
+  padding: 1rem;
   overflow: clip;
   transition: grid-template var(--slow);
 }
 
 :host(.open) {
-  --panel: 25rem;
-}
-
-:host(.open.wide) {
-  --panel: min(42rem, 50vw);
+  --panel: min(36rem, 45vw);
 }
 
 svg {
@@ -139,16 +144,8 @@ h1 {
     --nudge: rotate(60deg);
   }
 
-  .explain {
-    --nudge: scale(1.15);
-  }
-
-  .code {
-    --nudge: scaleX(1.25);
-  }
-
-  .options {
-    --nudge: scaleX(-1);
+  .details {
+    --nudge: scaleX(1.15);
   }
 }
 
@@ -186,9 +183,18 @@ main {
   background: var(--bg);
   container: lane / size;
 
+  /* The next lane would cover the confetti. */
+  &:has(.first) {
+    z-index: 1;
+  }
+
   > * {
-    --title: min(6rem, 12cqi, 20cqb);
-    --head: calc(var(--title) + 2rem);
+    /* Sized from the window, not the lane, so nothing moves when the panel opens. */
+    --title: min(5rem, 5.5vw, 18cqb);
+    --top: 0.5rem;
+    --gap: 1rem;
+    --counts: 2.5rem;
+    --head: calc(var(--top) + var(--title) + var(--gap) + var(--counts) + 0.5rem);
   }
 }
 
@@ -201,20 +207,21 @@ app-history-3d {
 }
 
 .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
+  display: grid;
+  justify-items: start;
+  gap: var(--gap);
   position: absolute;
   inset: 0 0 auto;
-  padding: 0.5rem var(--edge) 0;
+  padding: var(--top) var(--edge) 0;
   pointer-events: none;
 }
 
+/* A fixed height, so the place can appear without moving the counts. */
 .title {
   display: flex;
   align-items: center;
   gap: 1rem;
+  height: var(--title);
 }
 
 h2 {
@@ -250,14 +257,23 @@ h2 {
     top: 50%;
     left: 50%;
     width: 8px;
-    height: 8px;
+    height: 12px;
     border-radius: 2px;
     opacity: 0;
-    animation: confetti 1400ms backwards;
+    animation: confetti 2200ms var(--wait) backwards;
+
+    &:nth-of-type(3n) {
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    &:nth-of-type(4n) {
+      width: 4px;
+      height: 16px;
+    }
   }
 }
 
-/* Each tile is also the key: it has the colour of the bars being compared or moved. */
 .stats {
   display: flex;
   gap: 1.5rem;
@@ -284,17 +300,6 @@ h2 {
     box-shadow: inset 0 0 0 1px var(--control);
   }
 
-  .compare svg {
-    background: var(--compare);
-    box-shadow: inset 0 0 0 2px var(--text);
-  }
-
-  .write svg {
-    background: var(--write);
-    box-shadow: none;
-    color: var(--bg);
-  }
-
   b {
     font-size: 1.25rem;
     font-weight: 700;
@@ -306,47 +311,74 @@ h2 {
   }
 }
 
-/* No room for the name and the counts side by side. */
-@container lane (max-width: 60rem) {
+.split .lane > * {
+  --title: min(3.5rem, 2.5vw, 16cqb);
+}
+
+/* Here the panel covers the lanes instead of narrowing them. */
+@include sheet {
   .lane > * {
-    --title: min(5rem, 11cqi, 18cqb);
-    --head: calc(var(--title) + 4.5rem);
+    --title: min(5rem, 11vw, 18cqb);
+    --top: 1rem;
+    --gap: 1.5rem;
   }
 
   .split .lane > * {
-    --title: min(4rem, 9.5cqi, 18cqb);
-  }
-
-  .head {
-    flex-direction: column;
-    align-items: start;
+    --title: min(3.5rem, 9.5cqi, 16cqb);
+    --top: 0.5rem;
+    --gap: 1rem;
   }
 }
 
-/* Small lanes keep the icons and drop the words. */
-@container lane (max-width: 26rem) {
+/* Racers have less width, so each word goes below its icon and number. */
+@container lane (min-width: 16.01rem) and (min-height: 17.01rem) {
+  .split .title {
+    gap: 0.5rem;
+  }
+
   .split .stats {
+    gap: 1rem;
+
     li {
-      display: flex;
+      grid-template-columns: auto 1fr;
+      column-gap: 4px;
+    }
+
+    svg {
+      grid-row: auto;
+      width: 1.25rem;
+      height: 1.25rem;
+      padding: 2px;
+      border-radius: 4px;
+    }
+
+    b {
+      font-size: 1rem;
     }
 
     span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
+      grid-column: 1 / -1;
+      font-size: 0.8125rem;
     }
   }
 }
 
-@container lane (max-width: 21rem) or (max-height: 17rem) {
-  .lane > * {
-    --head: calc(var(--title) + 3rem);
-  }
+@container lane (max-width: 26rem) or (max-height: 17rem) {
+  .place {
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    font-size: 1rem;
 
-  .split .lane > * {
-    --title: min(3rem, 9.5cqi, 16cqb);
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+@container lane (max-width: 16rem) or (max-height: 17rem) {
+  .lane > * {
+    --counts: 1.5rem;
   }
 
   .stats {
@@ -375,16 +407,11 @@ h2 {
       clip-path: inset(50%);
     }
   }
+}
 
-  .place {
-    height: 1.5rem;
-    padding: 0 0.5rem;
-    font-size: 1rem;
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-    }
+@container lane (max-height: 12rem) {
+  .split .lane > * {
+    --gap: 0.5rem;
   }
 }
 
@@ -422,6 +449,14 @@ h2 {
 
 /* Four racers on the smallest phones: the place moves below the counts. */
 @container lane (max-width: 12rem) {
+  .stats {
+    gap: 4px;
+
+    li {
+      column-gap: 2px;
+    }
+  }
+
   .head {
     padding-inline: 0.5rem;
   }
@@ -432,6 +467,18 @@ h2 {
 
   .stats b {
     font-size: 0.75rem;
+  }
+}
+
+/* Room for four-digit counts. */
+@container lane (max-width: 10rem) {
+  .stats svg {
+    width: 0.75rem;
+    height: 0.75rem;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
   }
 }
 
@@ -453,71 +500,138 @@ h2 {
   }
 }
 
-/* Panel. The grid column opens to reveal it, and it keeps its own size meanwhile. */
+/* Details. Beside the stage, the grid column opens first and the panel follows into the gap. */
 
 aside {
-  grid-area: panel;
-  width: 25rem;
-  min-height: 0;
-  padding: 0.5rem 1.5rem 0.5rem 0;
-  animation: slide-in var(--slow);
+  --away: 2rem 0;
+  --away-opacity: 0;
 
-  &.wide {
-    width: min(42rem, 50vw);
-  }
+  grid-area: panel;
+  width: min(36rem, 45vw);
+  min-height: 0;
+  padding: 0.5rem 1.5rem 0.5rem 1rem;
+  animation: slide-in var(--slow) 120ms backwards;
 
   &.leaving {
     animation: slide-out var(--slow) forwards;
   }
 }
 
+.scrim {
+  display: none;
+}
+
 .card {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  padding: 1.5rem;
-  overflow: hidden auto;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--raised);
-  scrollbar-color: var(--muted) transparent;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.1);
+}
+
+.top {
+  display: flex;
+  gap: 0.5rem;
+  position: relative;
+  z-index: 1;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.tabs {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  border-radius: 8px;
+  background: var(--bg);
+
+  /* The marker slides to the chosen tab. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(100% / 3);
+    border-radius: 8px;
+    background: var(--text);
+    transform: translateX(calc(var(--at) * 100%));
+    transition: transform var(--slow);
+  }
+
+  button {
+    position: relative;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font-size: 0.9375rem;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-selected='true'] {
+      color: var(--bg);
+    }
+  }
 }
 
 .appear {
   animation: appear var(--slow);
 }
 
-.stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: -0.5rem 0 1rem -0.5rem;
-
-  p {
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 0.875rem;
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.icon {
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-
-  &:hover {
-    background: var(--hover);
-  }
-}
-
 .options.pane,
 form {
   display: grid;
+  align-content: start;
   gap: 1.5rem;
+}
+
+/* The knob slides under whichever of the sun and moon is on. */
+.switch {
+  display: flex;
+  position: relative;
+  border-radius: 1.5rem;
+  background: var(--track);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: 2.5rem;
+    border-radius: 50%;
+    background: var(--raised);
+    transition: transform var(--slow);
+  }
+
+  &:has(:checked)::before {
+    transform: translateX(3rem);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  svg {
+    position: relative;
+    width: 3rem;
+    height: 3rem;
+    padding: 0.875rem;
+  }
 }
 
 .row {
@@ -528,35 +642,15 @@ form {
 }
 
 .pane {
+  flex: 1;
+  min-height: 0;
+  padding: 1.5rem;
+  overflow: hidden auto;
+  scrollbar-color: var(--muted) transparent;
+
   .value {
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-  }
-
-  select,
-  [type='text'] {
-    min-width: 0;
-    height: 3rem;
-    padding: 0 1rem;
-    border: 1px solid var(--control);
-    border-radius: 8px;
-    background: var(--raised);
-    transition: border-color var(--quick);
-
-    &:hover {
-      border-color: var(--text);
-    }
-  }
-
-  select {
-    padding-right: 2.5rem;
-    appearance: none;
-    background:
-      linear-gradient(45deg, transparent 50%, var(--text) 50%) right 1.375rem center / 0.375rem
-        0.375rem no-repeat,
-      linear-gradient(135deg, var(--text) 50%, transparent 50%) right 1rem center / 0.375rem
-        0.375rem no-repeat,
-      var(--raised);
   }
 
   [aria-invalid='true'] {
@@ -564,13 +658,68 @@ form {
   }
 }
 
-.actions {
+.close {
+  background: var(--bg);
+}
+
+/* Big enough to grab, with a button at each end for exact steps. */
+.slider {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+
+  .icon {
+    background: var(--bg);
+
+    &:hover:enabled {
+      background: var(--hover);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  [type='range'] {
+    --bar: 0.5rem;
+    --thumb: 1.5rem;
+
+    height: 3rem;
+  }
+}
+
+.small {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  position: relative;
+  min-height: 2.5rem;
+  font-size: 0.9375rem;
+
+  /* Keeps the area to press at 48px. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
+.actions {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: 1rem;
 
   .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     padding: 0 0.5rem;
+    white-space: nowrap;
   }
 }
 
@@ -652,17 +801,30 @@ footer {
   }
 }
 
+/* --away is where the panel comes from and goes to. */
 @keyframes slide-in {
   from {
-    opacity: 0;
-    transform: translateX(2rem);
+    opacity: var(--away-opacity);
+    translate: var(--away);
   }
 }
 
 @keyframes slide-out {
   to {
+    opacity: var(--away-opacity);
+    translate: var(--away);
+  }
+}
+
+@keyframes fade-in {
+  from {
     opacity: 0;
-    transform: translateX(2rem);
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 
@@ -680,55 +842,37 @@ footer {
 @keyframes confetti {
   from {
     opacity: 1;
-    transform: scale(0.5);
+    transform: scale(0);
     animation-timing-function: cubic-bezier(0.1, 0.8, 0.4, 1);
   }
 
-  35% {
+  30% {
     opacity: 1;
-    transform: translate(calc(var(--x) * 0.8), var(--y)) rotate(calc(var(--turn) * 0.5));
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+    transform: translate(calc(var(--x) * 0.8 * var(--spread)), var(--y))
+      rotate3d(1, 0.4, 0.8, calc(var(--turn) * 0.4));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.6);
+  }
+
+  75% {
+    opacity: 1;
   }
 
   to {
     opacity: 0;
-    transform: translate(var(--x), calc(var(--y) + 9rem)) rotate(var(--turn));
+    transform: translate(calc(var(--x) * var(--spread)), calc(var(--y) + 18rem))
+      rotate3d(1, 0.4, 0.8, var(--turn));
   }
 }
 
-/* Phones and upright tablets: panels open below the stage. */
+/* Phones and upright tablets */
 @media (max-width: 48rem), (max-width: 64rem) and (orientation: portrait) {
   :host {
     --edge: 1rem;
+    --spread: 0.6;
 
-    grid-template: auto minmax(0, 1fr) var(--panel) auto auto / minmax(0, 1fr);
-    grid-template-areas: 'bar' 'stage' 'panel' 'controls' 'tools';
-  }
-
-  :host(.open),
-  :host(.open.wide) {
-    --panel: 45dvh;
-  }
-
-  aside,
-  aside.wide {
-    width: auto;
-    height: 45dvh;
-    padding: 0.5rem 1rem;
-  }
-
-  @keyframes slide-in {
-    from {
-      opacity: 0;
-      transform: translateY(2rem);
-    }
-  }
-
-  @keyframes slide-out {
-    to {
-      opacity: 0;
-      transform: translateY(2rem);
-    }
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'controls' 'tools';
+    padding: 0.5rem;
   }
 }
 
@@ -747,7 +891,7 @@ footer {
   .tools {
     grid-area: tools;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     padding: 0 0.5rem max(0.5rem, env(safe-area-inset-bottom));
 
     button {
@@ -759,6 +903,10 @@ footer {
       font-size: 0.8125rem;
       line-height: 1rem;
     }
+  }
+
+  .details svg {
+    rotate: 90deg;
   }
 
   main.split {
@@ -781,17 +929,10 @@ footer {
   }
 }
 
-@media (max-width: 64rem) and (min-width: 48.01rem) and (orientation: portrait) {
-  :host {
-    grid-template-rows: auto minmax(0, 1fr) var(--panel) auto;
-    grid-template-areas: 'bar' 'stage' 'panel' 'controls';
-  }
-}
-
-/* Short phones give the open panel the room the algorithms take. */
-@media (max-width: 48rem) and (min-height: 30.01rem) and (max-height: 46rem) {
-  :host(.open) .algorithms {
-    display: none;
+/* Short phones have no height for three or four rows of flat bars. */
+@media (max-width: 48rem) and (min-height: 30.01rem) and (max-height: 42rem) {
+  main.split:has(.lane:nth-of-type(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -800,24 +941,9 @@ footer {
   :host {
     --edge: 1rem;
 
-    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel);
-    grid-template-areas: 'bar bar' 'stage panel' 'controls controls';
-  }
-
-  :host(.open),
-  :host(.open.wide) {
-    --panel: 50vw;
-  }
-
-  aside,
-  aside.wide {
-    width: 50vw;
-    height: auto;
-    padding: 0 1rem 0 0;
-  }
-
-  .card {
-    padding: 1rem;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'controls';
+    padding: 0.5rem;
   }
 
   header {
@@ -825,8 +951,6 @@ footer {
   }
 
   .tools {
-    gap: 0;
-
     svg {
       width: 1rem;
     }
@@ -846,5 +970,75 @@ footer {
     width: 3rem;
     height: 3rem;
     border-radius: 8px;
+  }
+}
+
+/* Small screens: the details are a sheet over everything. */
+@include sheet {
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: rgb(0 0 0 / 0.3);
+    animation: fade-in var(--slow);
+
+    &.leaving {
+      animation: fade-out var(--slow) forwards;
+    }
+  }
+
+  aside {
+    --away: 0 100%;
+    --away-opacity: 1;
+
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    width: auto;
+    max-width: 40rem;
+    height: min(80dvh, 44rem);
+    margin-inline: auto;
+    padding: 0;
+    translate: 0 var(--drag, 0);
+    transition: translate var(--slow);
+    animation-delay: 0s;
+
+    &.dragging {
+      transition: none;
+    }
+  }
+
+  .card {
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.2);
+  }
+
+  .top {
+    touch-action: none;
+
+    /* The handle to pull the sheet down by. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.5rem;
+      left: calc(50% - 1.5rem);
+      width: 3rem;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--control);
+    }
+  }
+
+  .pane {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-height: 30rem) {
+  aside {
+    height: calc(100dvh - 1rem);
   }
 }

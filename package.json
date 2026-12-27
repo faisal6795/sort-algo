@@ -8,6 +8,7 @@
     "build": "ng build",
     "test": "ng test",
     "check:code": "node tools/check-code.mjs",
+    "check:browser": "ng build && node tools/check-browser.mjs",
     "format": "prettier --write src tools"
   },
   "private": true,
@@ -29,8 +30,10 @@
     "@angular/build": "^22.3.2",
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.4",
+    "@types/node": "^24.19.5",
     "@types/three": "^0.188.0",
     "jsdom": "^31.0.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
