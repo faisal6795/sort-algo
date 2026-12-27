@@ -30,6 +30,7 @@ import {
 import { History3d } from './history-3d';
 import { Learn } from './learn';
 import { Player } from './player';
+import { Select } from './select';
 import { record } from './run';
 
 const TABS = ['Explain', 'Code', 'Options'] as const;
@@ -41,17 +42,17 @@ const SHEET =
 /** The speeds that the slower and faster buttons stop at. */
 const SPEEDS = [1, 2, 5, 10, 20, 30, 50, 100, 200, 500, 1000];
 
-/** Pieces burst out all round the winner's badge, then flutter down. */
+/** How far each piece is thrown from the winner's badge, before gravity. */
 const CONFETTI = Array.from({ length: 72 }, (_, i) => ({
-  x: (i % 2 ? 1 : -1) * (16 + ((i * 53) % 240)),
-  y: 24 - ((i * 37) % 128),
-  turn: 360 + ((i * 97) % 720),
-  wait: (i * 29) % 240,
+  x: (i % 2 ? 1 : -1) * (48 + Math.random() * 240),
+  y: -80 - Math.random() * 240,
+  turn: 360 + Math.random() * 720,
+  wait: Math.random() * 80,
   colour: i % 6 ? barColour((i % 12) / 11) : 'var(--gold)',
 }));
 
 @Component({
-  imports: [Bars, Code, History3d, Learn],
+  imports: [Bars, Code, History3d, Learn, Select],
   selector: 'app-root',
   templateUrl: './app.html',
   host: {
@@ -64,7 +65,7 @@ const CONFETTI = Array.from({ length: 72 }, (_, i) => ({
 export class App {
   protected readonly player = inject(Player);
   protected readonly algorithms = ALGORITHMS;
-  protected readonly presets = PRESETS;
+  protected readonly presets = [...PRESETS, { id: 'custom', name: 'Your own' }];
   protected readonly minSize = MIN_SIZE;
   protected readonly maxSize = MAX_SIZE;
 

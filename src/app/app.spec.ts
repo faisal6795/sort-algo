@@ -8,6 +8,11 @@ async function render() {
   return { fixture, page: fixture.nativeElement as HTMLElement };
 }
 
+const option = (page: Element, name: string) =>
+  [...page.querySelectorAll<HTMLElement>('[role=option]')].find(
+    (o) => o.textContent.trim() === name,
+  )!;
+
 const barHeights = (lane: Element) =>
   [...lane.querySelectorAll<HTMLElement>('.bar')].map(
     (bar) => +bar.style.getPropertyValue('--ratio') * 100,
@@ -109,9 +114,7 @@ describe('App', () => {
     await fixture.whenStable();
     button('Options').click();
     await fixture.whenStable();
-    const source = page.querySelector('select')!;
-    source.value = 'custom';
-    source.dispatchEvent(new Event('change'));
+    option(page, 'Your own').click();
     await fixture.whenStable();
     expect(press(page.querySelector('[type=text]')!, ' ').defaultPrevented).toBe(false);
     expect(player.playing()).toBe(false);
@@ -151,9 +154,7 @@ describe('App', () => {
     await click('Details');
     await click('Options');
     expect(page.textContent).toContain('Randomize List');
-    const source = page.querySelector('select')!;
-    source.value = 'reversed';
-    source.dispatchEvent(new Event('change'));
+    option(page, 'Reversed').click();
     await fixture.whenStable();
     expect(page.textContent).not.toContain('Randomize List');
   });

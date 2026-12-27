@@ -36,7 +36,7 @@ Always visible: the bars, play, algorithm choice and live counters. Everything e
 
 ## Constraints
 
-- Angular 22, no backend, served from `/sorting/`
+- Angular 22, no backend, runs from any path
 - The app opens in 3D. Three.js loads separately, and flat bars show until it is ready or if it can't run
 - No third-party requests at run time
 - Existing shared links must keep working

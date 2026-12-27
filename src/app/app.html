@@ -201,17 +201,12 @@
           aria-labelledby="tab-Options"
           animate.enter="appear"
         >
-          <label class="row">
-            Numbers
-            <select #source (change)="newData($any(source.value))">
-              @for (option of presets; track option.id) {
-                <option [value]="option.id" [selected]="preset() === option.id">
-                  {{ option.name }}
-                </option>
-              }
-              <option value="custom" [selected]="preset() === 'custom'">Your own</option>
-            </select>
-          </label>
+          <app-select
+            label="Numbers"
+            [options]="presets"
+            [value]="preset()"
+            (valueChange)="newData($any($event))"
+          />
           @if (preset() === 'custom') {
             <form (submit)="$event.preventDefault(); useCustom(custom.value)">
               <input

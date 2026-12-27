@@ -4,7 +4,8 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
-const site = 'http://localhost/sorting/';
+// Any path has to work, so this is one the build knows nothing about.
+const site = 'http://localhost/some/path/';
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
 const checks = {
@@ -67,6 +68,39 @@ const checks = {
     await pull(300);
     await sheet.waitFor({ state: 'detached' });
   },
+
+  async 'the app runs without a slash at the end of its address'(page) {
+    await page.goto(site.slice(0, -1));
+    await page.locator('canvas').waitFor();
+    await page.getByRole('button', { name: 'Details' }).click();
+    await page.getByRole('tab', { name: 'Code' }).click();
+    await page.getByText('function siftDown').waitFor();
+  },
+
+  async 'a dropdown answers to the mouse and the keyboard'(page) {
+    await open(page, '');
+    await page.getByRole('button', { name: 'Details' }).click();
+    await page.getByRole('tab', { name: 'Code' }).click();
+    const button = page.getByRole('combobox', { name: 'Language' });
+    const list = page.getByRole('listbox');
+    await button.click();
+    await list.getByRole('option', { name: 'Python' }).click();
+    await page.getByText('def sift_down').waitFor();
+    await list.waitFor({ state: 'hidden' });
+
+    await button.press('ArrowDown');
+    await list.waitFor();
+    await page.keyboard.type('ru');
+    await page.keyboard.press('Space');
+    await page.getByText('fn sift_down').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Pause' }).count(), 0, 'Space also played');
+
+    await button.press('ArrowDown');
+    await list.waitFor();
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'hidden' });
+    assert.ok(await button.isVisible(), 'Escape closed the panel too');
+  },
 };
 
 const values = (n) => Array.from({ length: n }, (_, i) => ((i * 17) % n) + 1).join(',');
@@ -95,9 +129,11 @@ for (const [name, check] of Object.entries(checks)) {
   // Without motion there is no animation to wait for.
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   page.setDefaultTimeout(15_000);
-  await page.route(`${site}**`, (route) => {
-    const path = new URL(route.request().url()).pathname.replace('/sorting/', '') || 'index.html';
-    return route.fulfill({ path: dist + path });
+  await page.route('http://localhost/**', (route) => {
+    const { pathname } = new URL(route.request().url());
+    const file = dist + (pathname.slice('/some/path/'.length) || 'index.html');
+    const found = pathname.startsWith('/some/path') && existsSync(file);
+    return route.fulfill(found ? { path: file } : { status: 404 });
   });
   await page.addInitScript(() => {
     const { drawElementsInstanced } = WebGL2RenderingContext.prototype;

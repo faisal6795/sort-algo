@@ -29,7 +29,7 @@ Built with Angular 22. Requires Node 22.22+, 24.15+ or 26+.
 | ----------------------- | ---------------------------------------------------- |
 | `npm install`           | Install dependencies                                 |
 | `npm start`             | Dev server at `http://localhost:4200/`               |
-| `npm run build`         | Production build in `dist/`, served from `/sorting/` |
+| `npm run build`         | Production build in `dist/`                          |
 | `npm test`              | Unit tests (Vitest)                                  |
 | `npm run check:code`    | Run every code sample whose compiler is installed    |
 | `npm run check:browser` | Build, then check the 3D view and dragging in Chrome |
@@ -41,7 +41,7 @@ The live site, <https://faisal6795.github.io/sorting/>, is the `sorting` folder 
 [faisal6795.github.io](https://github.com/faisal6795/faisal6795.github.io) repository. To update it,
 run `npm run build`, replace everything in that folder with the contents of `dist/`, and push.
 
-The build only works at `/sorting/`. For another address, change `baseHref` in `angular.json`.
+The build works at any address, such as `mywebsite.com/sort`, without changing any setting.
 
 ## Adding an algorithm
 

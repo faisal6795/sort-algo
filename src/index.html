@@ -3,7 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <title>Sorting Algorithm</title>
-    <base href="/" />
+    <!-- Relative, so the app runs under any path. -->
+    <base href="./" />
+    <script>
+      // Without a slash at the end, ./ would mean the folder above.
+      if (!/\/$|\.html$/.test(location.pathname)) {
+        document.querySelector('base').href = location.pathname + '/';
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
@@ -20,6 +27,16 @@
   </head>
 
   <body>
-    <app-root></app-root>
+    <!-- Shown until the app has loaded, where the app then puts the same logo and name. -->
+    <app-root>
+      <p class="loading">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect fill="#dc574c" x="2" y="18" width="8" height="12" rx="2" />
+          <rect fill="#4f7fdc" x="12" y="10" width="8" height="20" rx="2" />
+          <rect fill="#2b9470" x="22" y="2" width="8" height="28" rx="2" />
+        </svg>
+        Sorting Algorithm
+      </p>
+    </app-root>
   </body>
 </html>

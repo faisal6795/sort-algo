@@ -12,9 +12,9 @@ colors:
   muted-dark: '#a5aab2'
 typography:
   display:
-    fontFamily: "'Bricolage Grotesque Variable', sans-serif"
-    fontSize: 'min(5rem, 5.5vw, 18cqb)'
-    fontWeight: 800
+    fontFamily: "'Bricolage Grotesque', sans-serif"
+    fontSize: 'min(5.75rem, 6.25vw, 18cqb)'
+    fontWeight: 600
     lineHeight: 1
     letterSpacing: '-0.02em'
   body:
@@ -54,7 +54,7 @@ The interactive "How it works" section has the one tinted surface, a faint blue 
 
 ## Typography
 
-- **Bricolage Grotesque 800:** the algorithm name and the wordmark, nothing else.
+- **Bricolage Grotesque 600:** the algorithm name and the wordmark, nothing else.
 - **Red Hat Display:** everything else, at 500, or 600 to 700 for counts, places and panel headings.
 - **System monospace:** code.
 
@@ -91,10 +91,11 @@ One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anyth
 
 ## Components
 
-- **Play:** 56px, or 48px on phones. Its icon turns between play and pause.
+- **Play:** 64px, or 56px on phones, so it stands out beside the 48px algorithm buttons. Its icon turns between play and pause.
 - **Algorithms and languages:** muted text that becomes a solid block when chosen.
 - **Tools:** outline icon and label. When on, a raised surface with an outline.
-- **Counts:** icon tile, large number, label. Small race lanes keep the icon and the number.
+- **Counts:** icon tile, large number, label. On desktop the racers' strip sits at the right end of the lane, centred on the name; it goes below the name when the lane is narrow. Racers show their three counts in one raised strip with a line between them, each as wide as four digits so nothing moves. Small lanes keep the icon and the number.
+- **Dropdown:** `app-select`, the same in every browser. The list opens above everything else, with a tick beside the current choice.
 - **Place:** a badge beside the name, gold with a trophy for first place.
 - **Sliders:** the timeline has a 4px track and a 16px thumb. In the panel they have an 8px track, a 24px thumb and a button at each end for exact steps.
 - **Tooltips:** every button that shows only an icon names itself on hover and keyboard focus. The text is its `aria-label`.

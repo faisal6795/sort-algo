@@ -22,13 +22,6 @@
   }
 }
 
-label:has(select) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
 .status {
   color: var(--muted);
   font-size: 0.875rem;

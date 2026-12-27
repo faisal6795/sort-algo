@@ -1,5 +1,6 @@
 import { Component, computed, input, model, resource, signal } from '@angular/core';
 import { Racer } from './algorithm';
+import { Select } from './select';
 
 /** Ids are the file extensions in public/code. */
 export const LANGUAGES = [
@@ -43,6 +44,7 @@ export function highlight(source: string, language: string): { text: string; kin
 /** Shows an optimised version of the algorithm on screen in the chosen language. */
 @Component({
   selector: 'app-code',
+  imports: [Select],
   templateUrl: './code.html',
   styleUrl: './code.scss',
 })
