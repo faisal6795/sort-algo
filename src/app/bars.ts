@@ -7,6 +7,7 @@ import {
   input,
   viewChildren,
 } from '@angular/core';
+import { barColour, fieldColour, scale } from './colour';
 import { Player } from './player';
 import { Run, frameAt } from './run';
 
@@ -18,7 +19,14 @@ const MAX_ANIMATION_MS = 260;
   selector: 'app-bars',
   template: `
     @for (value of values(); track $index) {
-      <div #bar class="bar" [class]="state($index)" [style.height.%]="(value / max()) * 100"></div>
+      <div
+        #bar
+        class="bar"
+        [class]="state($index)"
+        [style.--ratio]="value / max()"
+        [style.--bar]="colour(value)"
+        [style.--field]="field(value)"
+      ></div>
     }
   `,
   styleUrl: './bars.scss',
@@ -34,6 +42,7 @@ export class Bars {
 
   protected readonly values = computed(() => frameAt(this.run(), this.player.position()));
   protected readonly max = computed(() => Math.max(...frameAt(this.run(), 0)));
+  private readonly scale = computed(() => scale(frameAt(this.run(), 0)));
   private readonly done = computed(() => this.player.position() >= this.run().steps.length);
   private readonly step = computed(() => this.run().steps[this.player.position() - 1]);
 
@@ -52,8 +61,16 @@ export class Bars {
     });
   }
 
+  protected colour(value: number): string {
+    return barColour(this.scale()(value));
+  }
+
+  protected field(value: number): string {
+    return fieldColour(this.scale()(value));
+  }
+
   protected state(index: number): string {
-    if (this.done()) return 'done';
+    if (this.done()) return '';
     const step = this.step();
     if (!step || (step.a !== index && (step.type === 'set' || step.b !== index))) return '';
     return step.type === 'compare' ? 'compare' : 'write';

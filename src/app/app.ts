@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { ALGORITHMS } from './algorithm';
 import { Bars } from './bars';
+import { SORTED_FIELD } from './colour';
 import {
   MAX_RACERS,
   MAX_SIZE,
@@ -21,24 +22,27 @@ import { record } from './run';
   imports: [Bars, History3d, Learn],
   selector: 'app-root',
   templateUrl: './app.html',
+  host: { '(keydown.escape)': 'panel.set(null)' },
   styleUrl: './app.scss',
 })
 export class App {
   protected readonly player = inject(Player);
   protected readonly algorithms = ALGORITHMS;
   protected readonly presets = PRESETS;
+  protected readonly sortedField = SORTED_FIELD;
   protected readonly minSize = MIN_SIZE;
   protected readonly maxSize = MAX_SIZE;
-  protected readonly maxRacers = MAX_RACERS;
 
   /** Ids of the algorithms on screen. More than one makes it a race. */
   protected readonly selected = signal(['heap']);
   protected readonly racing = computed(() => this.selected().length > 1);
   protected readonly view = signal<'2d' | '3d'>('2d');
+  protected readonly panel = signal<'explain' | 'options' | null>(null);
   protected readonly preset = signal<Preset | 'custom'>('random');
   protected readonly values = signal(makeValues('random', 44));
   protected readonly customError = signal('');
   protected readonly message = signal('');
+  private messageTimer?: ReturnType<typeof setTimeout>;
 
   protected readonly runs = computed(() =>
     ALGORITHMS.filter((a) => this.selected().includes(a.id)).map((algorithm) => ({
@@ -71,7 +75,10 @@ export class App {
     this.openLink();
     const onHashChange = () => this.openLink();
     addEventListener('hashchange', onHashChange);
-    inject(DestroyRef).onDestroy(() => removeEventListener('hashchange', onHashChange));
+    inject(DestroyRef).onDestroy(() => {
+      removeEventListener('hashchange', onHashChange);
+      clearTimeout(this.messageTimer);
+    });
     effect(() => this.player.load(Math.max(...this.runs().map(({ run }) => run.steps.length))));
   }
 
@@ -79,13 +86,16 @@ export class App {
     this.player.stepsPerSecond.set(Math.round(10 ** level));
   }
 
-  protected toggleTheme(): void {
-    const root = document.documentElement;
+  protected nextTheme(): 'light' | 'dark' {
     const current =
-      root.style.colorScheme ||
+      document.documentElement.style.colorScheme ||
       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const next = current === 'dark' ? 'light' : 'dark';
-    root.style.colorScheme = next;
+    return current === 'dark' ? 'light' : 'dark';
+  }
+
+  protected toggleTheme(): void {
+    const next = this.nextTheme();
+    document.documentElement.style.colorScheme = next;
     try {
       localStorage.setItem('theme', next);
     } catch {
@@ -98,9 +108,11 @@ export class App {
     const [first] = this.selected();
     const rival = first === 'quick' ? 'heap' : 'quick';
     this.selected.set(racing ? [first, rival] : [first]);
+    this.say(racing ? `Pick up to ${MAX_RACERS} algorithms` : '');
   }
 
   protected choose(id: string): void {
+    this.message.set('');
     if (!this.racing()) this.selected.set([id]);
     else if (!this.selected().includes(id)) this.selected.update((ids) => [...ids, id]);
     else this.selected.update((ids) => ids.filter((other) => other !== id));
@@ -139,18 +151,27 @@ export class App {
     history.replaceState(null, '', location.pathname + location.search + hash);
     try {
       await navigator.clipboard.writeText(location.href);
-      this.message.set('Link copied');
+      this.say('Link copied');
     } catch {
-      this.message.set('Copy the link from the address bar');
+      this.say('Copy the link from the address bar');
     }
-    setTimeout(() => this.message.set(''), 4000);
+  }
+
+  protected togglePanel(panel: 'explain' | 'options'): void {
+    this.panel.update((open) => (open === panel ? null : panel));
+  }
+
+  private say(text: string): void {
+    clearTimeout(this.messageTimer);
+    this.message.set(text);
+    this.messageTimer = setTimeout(() => this.message.set(''), 5000);
   }
 
   private openLink(): void {
     if (!location.hash) return;
     const setup = fromHash(location.hash);
     if (!setup) {
-      this.message.set("This link doesn't work, so you're seeing random numbers");
+      this.say("This link doesn't work, so you're seeing random numbers");
       return;
     }
     this.selected.set(setup.algorithms);

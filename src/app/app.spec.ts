@@ -9,7 +9,9 @@ async function render() {
 }
 
 const barHeights = (lane: Element) =>
-  [...lane.querySelectorAll<HTMLElement>('.bar')].map((bar) => parseFloat(bar.style.height));
+  [...lane.querySelectorAll<HTMLElement>('.bar')].map(
+    (bar) => +bar.style.getPropertyValue('--ratio') * 100,
+  );
 
 describe('App', () => {
   afterEach(() => history.replaceState(null, '', location.pathname));
@@ -43,17 +45,24 @@ describe('App', () => {
   it('keeps the first algorithm selected when a race ends', async () => {
     const { fixture, page } = await render();
     const pick = async (name: string) => {
-      const label = [...page.querySelectorAll('label')].find((l) => l.textContent.trim() === name)!;
-      label.querySelector('input')!.click();
+      const button = [...page.querySelectorAll('button')].find(
+        (b) => b.textContent.trim() === name,
+      )!;
+      button.click();
       await fixture.whenStable();
     };
     const checked = () =>
-      [...page.querySelectorAll('.setup input:checked')].map((i) =>
+      [...page.querySelectorAll('.algorithms input:checked')].map((i) =>
         i.closest('label')!.textContent.trim(),
       );
     await pick('Race');
     expect(checked()).toEqual(['Heap', 'Quick']);
-    await pick('Single');
+    const status = page.querySelector('[role=status]')!;
+    expect(status.textContent).toContain('Pick up to 4');
+    page.querySelector<HTMLInputElement>('.algorithms input:not(:checked)')!.click();
+    await fixture.whenStable();
+    expect(status.textContent).toBe('');
+    await pick('Race');
     expect(checked()).toEqual(['Heap']);
   });
 

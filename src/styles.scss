@@ -1,19 +1,14 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#e6f3f5, #072a33);
-  --surface: light-dark(#ffffff, #0d3a45);
-  --line: light-dark(#b5d3d9, #235a67);
-  --text: light-dark(#06303a, #e6f6f9);
-  --muted: light-dark(#41646c, #a3c8cf);
-  --brand: #00697a;
-  --accent: light-dark(#00788a, #45d3e8);
-  --on-accent: light-dark(#ffffff, #06303a);
-
-  --bar: light-dark(#cf8600, #febc0a);
-  --compare: light-dark(#0086a0, #3ad6ee);
-  --write: light-dark(#d3343b, #ff6b6f);
-  --done: light-dark(#2b9a05, #4bd617);
+  --bg: light-dark(#ffffff, #17112b);
+  --text: light-dark(#17112b, #ffffff);
+  --muted: light-dark(#5a5370, #b9b1d0);
+  --line: light-dark(#d9d5e6, #3b3357);
+  --hover: light-dark(#eeebf7, #2a2244);
+  --error: light-dark(#b3123f, #ff8fa3);
+  --play: #ffe11f;
+  --ink: #17112b;
 }
 
 * {
@@ -26,13 +21,14 @@ body {
   background: var(--bg);
   color: var(--text);
   font:
-    400 1rem/1.5 'Montserrat Variable',
+    500 1rem/1.5 'Red Hat Display Variable',
     sans-serif;
-  accent-color: var(--accent);
+  accent-color: var(--text);
 }
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -44,20 +40,77 @@ select {
   color: inherit;
 }
 
+button,
+select,
+[type='radio'],
+[type='checkbox'] {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--play);
+  color: var(--ink);
+}
+
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--text);
   outline-offset: 2px;
 }
 
 .button {
-  padding: 0.35rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  font-weight: 600;
-  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 2px solid var(--text);
+  background: none;
+  font-weight: 700;
 
   &:hover {
-    border-color: var(--accent);
+    background: var(--text);
+    color: var(--bg);
   }
+}
+
+/* The filled part of a slider comes from --fill, set where the slider is used. */
+[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+  background: linear-gradient(
+      to right,
+      var(--text) calc(var(--fill, 0) * 100%),
+      var(--line) calc(var(--fill, 0) * 100%)
+    )
+    center / 100% 0.25rem no-repeat;
+  cursor: pointer;
+
+  @media (pointer: coarse) {
+    height: 2.75rem;
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    width: 0.75rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--text);
+  }
+
+  &::-moz-range-thumb {
+    width: 0.75rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--text);
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

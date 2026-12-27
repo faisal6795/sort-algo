@@ -1,43 +1,180 @@
-<header>
-  <h1>Sorting Algorithm</h1>
-  <fieldset class="switch">
-    <legend>Mode</legend>
-    <label>
-      <input type="radio" name="mode" [checked]="!racing()" (change)="setRacing(false)" />
-      <span>Single</span>
-    </label>
-    <label>
-      <input type="radio" name="mode" [checked]="racing()" (change)="setRacing(true)" />
-      <span>Race</span>
-    </label>
-  </fieldset>
-  <fieldset class="switch">
-    <legend>View</legend>
-    <label>
-      <input type="radio" name="view" [checked]="view() === '2d'" (change)="view.set('2d')" />
-      <span>2D</span>
-    </label>
-    <label>
-      <input type="radio" name="view" [checked]="view() === '3d'" (change)="view.set('3d')" />
-      <span>3D</span>
-    </label>
-  </fieldset>
+<h1 class="visually-hidden">Sorting Algorithm</h1>
+
+<main [class.split]="racing()" [class.in-3d]="view() === '3d'">
+  @for (lane of lanes(); track lane.algorithm.id) {
+    <section class="lane" [style.background]="view() === '3d' ? sortedField : null">
+      @if (view() === '2d') {
+        <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
+      } @else {
+        @defer (on immediate) {
+          <app-history-3d
+            [run]="lane.run"
+            [name]="lane.algorithm.name"
+            [longest]="player.length()"
+          />
+        } @loading (after 200ms) {
+          <p class="note">Loading 3D</p>
+        } @error {
+          <p class="note">3D couldn't load. Check your connection and reload the page.</p>
+        }
+      }
+      <div class="head">
+        <h2>{{ lane.algorithm.name }} sort</h2>
+        <p class="counts">
+          <span class="compare"
+            ><b>{{ lane.compares }}</b> comparisons</span
+          >
+          <span class="write"
+            ><b>{{ lane.writes }}</b> {{ lane.algorithm.writes.toLowerCase() }}</span
+          >
+          @if (racing() && lane.place) {
+            <strong>Place {{ lane.place }}, {{ lane.total }} steps</strong>
+          }
+        </p>
+      </div>
+    </section>
+  }
+  <p class="message" role="status">{{ message() }}</p>
+</main>
+
+@if (panel(); as open) {
+  <aside id="panel" [attr.aria-label]="open === 'explain' ? 'Explain' : 'Options'">
+    @if (open === 'explain') {
+      <div class="stepper">
+        <button
+          type="button"
+          class="icon"
+          aria-label="Back to start"
+          title="Back to start"
+          (click)="player.stop()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h2.5v14H4zM13 5v14l-6-7zM20.5 5v14l-6-7z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="icon"
+          aria-label="Step back"
+          title="Step back"
+          (click)="player.step(-1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="icon"
+          aria-label="Step forward"
+          title="Step forward"
+          (click)="player.step(1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z" />
+          </svg>
+        </button>
+        <p>Step {{ player.position() }} of {{ player.length() }}</p>
+      </div>
+      <app-learn [racers]="runs()" />
+    } @else {
+      <div class="options">
+        <label class="row">
+          Numbers
+          <select #source (change)="newData($any(source.value))">
+            @for (option of presets; track option.id) {
+              <option [value]="option.id" [selected]="preset() === option.id">
+                {{ option.name }}
+              </option>
+            }
+            <option value="custom" [selected]="preset() === 'custom'">Your own</option>
+          </select>
+        </label>
+        @if (preset() === 'custom') {
+          <form (submit)="$event.preventDefault(); useCustom(custom.value)">
+            <input
+              #custom
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              aria-label="Your numbers"
+              aria-describedby="custom-error"
+              [value]="values().join(', ')"
+              [attr.aria-invalid]="!!customError()"
+            />
+            <button type="submit" class="button">Use numbers</button>
+          </form>
+        } @else {
+          <label>
+            <span class="row">
+              How many <span class="value">{{ values().length }}</span>
+            </span>
+            <input
+              #size
+              type="range"
+              [min]="minSize"
+              [max]="maxSize"
+              [value]="values().length"
+              [style.--fill]="(values().length - minSize) / (maxSize - minSize)"
+              (input)="resize(+size.value)"
+            />
+          </label>
+          <button type="button" class="button" (click)="newData()">New numbers</button>
+        }
+        <p id="custom-error" class="error" role="alert">{{ customError() }}</p>
+        <label>
+          <span class="row">
+            Speed <span class="value">{{ player.stepsPerSecond() }} steps a second</span>
+          </span>
+          <input
+            #speed
+            type="range"
+            min="0"
+            max="3"
+            step="0.05"
+            [value]="speedLevel()"
+            [style.--fill]="speedLevel() / 3"
+            [attr.aria-valuetext]="player.stepsPerSecond() + ' steps a second'"
+            (input)="setSpeed(+speed.value)"
+          />
+        </label>
+        <div class="actions">
+          <button type="button" class="button" (click)="copyLink()">Copy link</button>
+          <button type="button" class="button" (click)="toggleTheme()">
+            Use {{ nextTheme() }} theme
+          </button>
+        </div>
+      </div>
+    }
+  </aside>
+}
+
+<footer>
+  <input
+    #scrub
+    class="scrub"
+    type="range"
+    aria-label="Position"
+    min="0"
+    [max]="player.length()"
+    [value]="player.position()"
+    [style.--fill]="player.position() / (player.length() || 1)"
+    (input)="player.seek(+scrub.value)"
+  />
   <button
     type="button"
-    class="theme"
-    aria-label="Switch between light and dark"
-    title="Switch between light and dark"
-    (click)="toggleTheme()"
+    class="play"
+    [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
+    (click)="player.toggle()"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 2v14a7 7 0 0 1 0-14Z" />
+      <path
+        [attr.d]="player.playing() ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 3.5v17L20 12z'"
+      />
     </svg>
   </button>
-</header>
-
-<div class="setup">
-  <fieldset class="switch">
-    <legend>{{ racing() ? 'Algorithms' : 'Algorithm' }}</legend>
+  <fieldset class="algorithms">
+    <legend class="visually-hidden">{{ racing() ? 'Algorithms' : 'Algorithm' }}</legend>
     <!-- Separate inputs: turning checkboxes into radio buttons in place loses the selection. -->
     @for (algorithm of algorithms; track algorithm.id) {
       <label>
@@ -60,146 +197,32 @@
       </label>
     }
   </fieldset>
-  @if (racing()) {
-    <p class="hint">Pick 2 to {{ maxRacers }} to race</p>
-  }
-
-  <div class="data">
-    <label>
-      Numbers
-      <select #source class="button" (change)="newData($any(source.value))">
-        @for (option of presets; track option.id) {
-          <option [value]="option.id" [selected]="preset() === option.id">{{ option.name }}</option>
-        }
-        <option value="custom" [selected]="preset() === 'custom'">Your own</option>
-      </select>
-    </label>
-    @if (preset() === 'custom') {
-      <form (submit)="$event.preventDefault(); useCustom(custom.value)">
-        <input
-          #custom
-          type="text"
-          autocomplete="off"
-          aria-label="Your numbers"
-          aria-describedby="custom-error"
-          [value]="values().join(', ')"
-          [attr.aria-invalid]="!!customError()"
-        />
-        <button type="submit" class="button">Use numbers</button>
-      </form>
-    } @else {
-      <label>
-        How many
-        <input
-          #size
-          type="range"
-          [min]="minSize"
-          [max]="maxSize"
-          [value]="values().length"
-          (input)="resize(+size.value)"
-        />
-        <output>{{ values().length }}</output>
-      </label>
-      <button type="button" class="button" (click)="newData()">New numbers</button>
-    }
-    <button type="button" class="button" (click)="copyLink()">Copy link</button>
-  </div>
-  <p id="custom-error" class="error" role="alert">{{ customError() }}</p>
-  <p class="hint" role="status">{{ message() }}</p>
-</div>
-
-<main>
-  <div class="stage">
-    <div class="lanes" [class.race]="racing()" [class.in-3d]="view() === '3d'">
-      @for (lane of lanes(); track lane.algorithm.id) {
-        <section class="lane">
-          <h2>{{ lane.algorithm.name }} sort</h2>
-          <p class="counts">
-            <span
-              >Comparisons <b>{{ lane.compares }}</b></span
-            >
-            <span
-              >{{ lane.algorithm.writes }} <b>{{ lane.writes }}</b></span
-            >
-            @if (racing() && lane.place) {
-              <strong>Place {{ lane.place }}, {{ lane.total }} steps</strong>
-            }
-          </p>
-          @if (view() === '2d') {
-            <app-bars [run]="lane.run" [name]="lane.algorithm.name" />
-          }
-        </section>
-      }
-      @if (view() === '3d') {
-        @defer (on immediate) {
-          <app-history-3d [racers]="runs()" />
-        } @loading (after 200ms) {
-          <p>Loading 3D</p>
-        } @error {
-          <p>3D couldn't load. Check your connection and reload the page.</p>
-        }
-      }
-    </div>
-    <ul class="legend" aria-label="Colours">
-      <li class="compare">Comparing</li>
-      <li class="write">Moving</li>
-      <li class="done">Sorted</li>
-      @if (view() === '3d') {
-        <li class="past">Earlier steps, oldest at the back</li>
-      }
-    </ul>
-  </div>
-  <app-learn [racers]="runs()" />
-</main>
-
-<footer>
-  <input
-    #scrub
-    class="scrub"
-    type="range"
-    aria-label="Position"
-    min="0"
-    [max]="player.length()"
-    [value]="player.position()"
-    (input)="player.seek(+scrub.value)"
-  />
-  <label class="speed">
-    Speed
-    <input
-      #speed
-      type="range"
-      min="0"
-      max="3"
-      step="0.05"
-      [value]="speedLevel()"
-      [attr.aria-valuetext]="player.stepsPerSecond() + ' steps per second'"
-      (input)="setSpeed(+speed.value)"
-    />
-    <output>{{ player.stepsPerSecond() }}/s</output>
-  </label>
-  <div class="transport">
-    <button type="button" aria-label="Stop" title="Stop" (click)="player.stop()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z" /></svg>
-    </button>
-    <button type="button" aria-label="Step back" title="Step back" (click)="player.step(-1)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" /></svg>
+  <div class="tools">
+    <button type="button" [attr.aria-pressed]="racing()" (click)="setRacing(!racing())">
+      Race
     </button>
     <button
       type="button"
-      class="play"
-      [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
-      [title]="player.playing() ? 'Pause' : 'Play'"
-      (click)="player.toggle()"
+      [attr.aria-pressed]="view() === '3d'"
+      (click)="view.set(view() === '3d' ? '2d' : '3d')"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path [attr.d]="player.playing() ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'" />
-      </svg>
+      3D
     </button>
-    <button type="button" aria-label="Step forward" title="Step forward" (click)="player.step(1)">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z" />
-      </svg>
+    <button
+      type="button"
+      aria-controls="panel"
+      [attr.aria-expanded]="panel() === 'explain'"
+      (click)="togglePanel('explain')"
+    >
+      Explain
+    </button>
+    <button
+      type="button"
+      aria-controls="panel"
+      [attr.aria-expanded]="panel() === 'options'"
+      (click)="togglePanel('options')"
+    >
+      Options
     </button>
   </div>
-  <p class="steps">Step {{ player.position() }} of {{ player.length() }}</p>
 </footer>

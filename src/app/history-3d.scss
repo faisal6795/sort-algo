@@ -14,13 +14,30 @@
   cursor: grab;
   touch-action: none;
 
+  &:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+  }
+
   &:active {
     cursor: grabbing;
   }
 }
 
-button {
+p {
+  max-width: 40ch;
+  margin: auto;
+  padding: 1rem;
+}
+
+.button {
   position: absolute;
-  top: 0;
-  right: 0;
+  right: 1rem;
+  bottom: 1.75rem;
+  border-color: #fff;
+
+  &:hover {
+    background: #fff;
+    color: var(--ink);
+  }
 }

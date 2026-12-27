@@ -1,12 +1,17 @@
 @if (racers().length === 1) {
-  <h2>How it works</h2>
+  <h3>How it works</h3>
   <p>{{ algorithm().summary }}</p>
   <ol>
     @for (text of algorithm().pseudocode; track $index) {
-      <li [attr.aria-current]="line() === $index ? 'step' : null">{{ text }}</li>
+      <li
+        [attr.aria-current]="line() === $index ? 'step' : null"
+        [style.padding-inline-start.rem]="0.75 + text.search(notSpace) * 0.6"
+      >
+        {{ text }}
+      </li>
     }
   </ol>
-  <h2>Cost for n values</h2>
+  <h3>Cost for n values</h3>
   <dl>
     <dt>Best time</dt>
     <dd>{{ algorithm().best }}</dd>
@@ -20,7 +25,7 @@
     <dd>{{ algorithm().stable ? 'Yes' : 'No' }}</dd>
   </dl>
 } @else {
-  <h2>How they compare</h2>
+  <h3>How they compare</h3>
   <p>
     Each comparison, swap or overwrite is one step, and every algorithm takes its steps at the same
     speed.
