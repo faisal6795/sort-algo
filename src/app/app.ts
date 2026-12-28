@@ -141,6 +141,14 @@ export class App {
       clearTimeout(this.messageTimer);
     });
     effect(() => this.player.load(Math.max(...this.runs().map(({ run }) => run.steps.length))));
+    // Once the setup differs from the link that was opened, the address would share the wrong one.
+    effect(() => {
+      const current = toHash({ values: this.values(), algorithms: this.selected() });
+      const linked = fromHash(location.hash);
+      if (linked && toHash(linked) !== current) {
+        history.replaceState(null, '', location.pathname + location.search);
+      }
+    });
   }
 
   protected setSpeed(level: number): void {
@@ -206,11 +214,6 @@ export class App {
     this.preset.set(preset);
     this.customError.set('');
     if (preset !== 'custom') this.values.set(makeValues(preset, size));
-  }
-
-  protected resize(size: number): void {
-    const preset = this.preset();
-    this.newData(preset === 'custom' ? 'random' : preset, size);
   }
 
   protected useCustom(text: string): void {
@@ -338,6 +341,7 @@ export class App {
     this.selected.set(setup.algorithms);
     this.preset.set('custom');
     this.values.set(setup.values);
+    this.customError.set('');
     this.message.set('');
   }
 }

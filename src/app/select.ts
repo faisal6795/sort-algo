@@ -53,7 +53,8 @@ export class Select {
   protected onToggle(): void {
     if (!this.open()) return;
     // Safari doesn't focus a button that is clicked, and the keys are handled there.
-    this.button().nativeElement.focus();
+    // Scrolling to it would close the list again.
+    this.button().nativeElement.focus({ preventScroll: true });
     this.moveTo(this.active());
   }
 

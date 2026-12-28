@@ -129,6 +129,8 @@ export class History3d {
       this.pageTheme.disconnect();
       this.systemTheme.removeEventListener('change', this.onTheme);
       this.renderer?.dispose();
+      // Browsers allow only a few of these at once, and would drop one still on screen.
+      this.renderer?.forceContextLoss();
     });
   }
 
@@ -213,8 +215,11 @@ export class History3d {
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.maxPolarAngle = Math.PI / 2;
-    this.controls.addEventListener('start', () => this.moved.set(true));
-    this.controls.addEventListener('change', () => this.render());
+    // Not on 'start', which a plain click also sends.
+    this.controls.addEventListener('change', () => {
+      this.moved.set(true);
+      this.render();
+    });
 
     this.resizeObserver = new ResizeObserver(() => this.resize(stage));
     this.resizeObserver.observe(stage);

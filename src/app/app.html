@@ -243,7 +243,7 @@
                   class="icon tip-start"
                   aria-label="Fewer numbers"
                   [disabled]="values().length === minSize"
-                  (click)="resize(values().length - 1)"
+                  (click)="newData(preset(), values().length - 1)"
                 >
                   <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 12h12" />
@@ -257,14 +257,14 @@
                   [max]="maxSize"
                   [value]="values().length"
                   [style.--fill]="(values().length - minSize) / (maxSize - minSize)"
-                  (input)="resize(+size.value)"
+                  (input)="newData(preset(), +size.value)"
                 />
                 <button
                   type="button"
                   class="icon tip-end"
                   aria-label="More numbers"
                   [disabled]="values().length === maxSize"
-                  (click)="resize(values().length + 1)"
+                  (click)="newData(preset(), values().length + 1)"
                 >
                   <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M6 12h12M12 6v12" />

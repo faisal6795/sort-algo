@@ -21,5 +21,6 @@ jobs:
       - run: npm ci
       - run: npx prettier --check src tools
       - run: npm test -- --watch=false
+      - run: npx playwright-core install --with-deps webkit
       - run: npm run check:browser
       - run: npm run check:code

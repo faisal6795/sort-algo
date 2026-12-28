@@ -70,6 +70,7 @@ export class Code {
     this.source.hasValue() ? highlight(this.source.value(), this.language()) : [],
   );
   protected readonly copyStatus = signal('');
+  private copyTimer?: ReturnType<typeof setTimeout>;
 
   protected pick(id: string): void {
     this.picked.set(id);
@@ -82,6 +83,7 @@ export class Code {
     } catch {
       this.copyStatus.set("Couldn't copy");
     }
-    setTimeout(() => this.copyStatus.set(''), 2000);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout(() => this.copyStatus.set(''), 2000);
   }
 }

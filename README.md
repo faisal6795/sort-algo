@@ -25,15 +25,17 @@ Built with Angular 22. Requires Node 22.22+, 24.15+ or 26+.
 
 ## Commands
 
-| Command                 | What it does                                         |
-| ----------------------- | ---------------------------------------------------- |
-| `npm install`           | Install dependencies                                 |
-| `npm start`             | Dev server at `http://localhost:4200/`               |
-| `npm run build`         | Production build in `dist/`                          |
-| `npm test`              | Unit tests (Vitest)                                  |
-| `npm run check:code`    | Run every code sample whose compiler is installed    |
-| `npm run check:browser` | Build, then check the 3D view and dragging in Chrome |
-| `npm run format`        | Format `src` and `tools` with Prettier               |
+| Command                 | What it does                                               |
+| ----------------------- | ---------------------------------------------------------- |
+| `npm install`           | Install dependencies                                       |
+| `npm start`             | Dev server at `http://localhost:4200/`                     |
+| `npm run build`         | Production build in `dist/`                                |
+| `npm test`              | Unit tests (Vitest)                                        |
+| `npm run check:code`    | Run every code sample whose compiler is installed          |
+| `npm run check:browser` | Build, then check it in Chrome and WebKit, Safari's engine |
+| `npm run format`        | Format `src` and `tools` with Prettier                     |
+
+`check:browser` needs Chrome, and WebKit from `npx playwright-core install webkit`.
 
 ## Publishing
 
@@ -51,3 +53,7 @@ The tests in `algorithm.spec.ts` cover every entry automatically.
 
 Then add its code to `public/code`, one file per language, named after the algorithm's id, and run
 `npm run check:code`.
+
+## License
+
+[MIT](LICENSE)

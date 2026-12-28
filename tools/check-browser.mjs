@@ -1,8 +1,8 @@
-// Checks what the unit tests can't, the 3D view and dragging, in Chrome: `npm run check:browser`.
+// Checks what the unit tests can't, in Chrome and in WebKit, Safari's engine: `npm run check:browser`.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 
 // Any path has to work, so this is one the build knows nothing about.
 const site = 'http://localhost/some/path/';
@@ -44,6 +44,30 @@ const checks = {
       await restored;
     });
     assert.ok(before.equals(await picture(canvas)), 'the picture did not come back');
+  },
+
+  async 'the 3D view keeps following the sort after a click'(page) {
+    await open(page, `#values=${values(40)}&algorithms=heap`);
+    const canvas = page.locator('canvas');
+    const reset = page.getByRole('button', { name: 'Reset view' });
+    await canvas.click();
+    await picture(canvas);
+    assert.equal(await reset.count(), 0, 'a click counted as turning the view');
+    const { x, y, width, height } = await canvas.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 + 80, y + height / 2, { steps: 5 });
+    await page.mouse.up();
+    await reset.click();
+    await reset.waitFor({ state: 'detached' });
+  },
+
+  async 'racers that leave give their graphics context back'(page) {
+    await open(page, `#values=${values(10)}&algorithms=heap,quick,merge`);
+    const leaving = page.locator('canvas').last();
+    const context = await leaving.evaluateHandle((element) => element.getContext('webgl2'));
+    await page.getByRole('checkbox', { name: 'Merge' }).click({ force: true });
+    await page.waitForFunction((gl) => gl.isContextLost(), context);
   },
 
   async 'the sheet springs back from a short pull and closes on a long one'(page) {
@@ -101,6 +125,23 @@ const checks = {
     await list.waitFor({ state: 'hidden' });
     assert.ok(await button.isVisible(), 'Escape closed the panel too');
   },
+
+  async 'a dropdown that is half scrolled away stays open'(page) {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await open(page, '');
+    await page.getByRole('button', { name: 'Details' }).click();
+    await page.getByRole('tab', { name: 'Options' }).click();
+    const button = page.getByRole('combobox', { name: 'Numbers' });
+    await button.evaluate((element) => {
+      const pane = element.closest('.pane');
+      pane.scrollTop += element.getBoundingClientRect().top - pane.getBoundingClientRect().top + 24;
+    });
+    await picture(page.locator('.pane'));
+    const { x, y, height } = await button.boundingBox();
+    await page.mouse.click(x + 40, y + height - 8);
+    await picture(page.locator('.pane'));
+    assert.ok(await page.getByRole('listbox').isVisible(), 'the list closed');
+  },
 };
 
 const values = (n) => Array.from({ length: n }, (_, i) => ((i * 17) % n) + 1).join(',');
@@ -120,35 +161,38 @@ async function open(page, hash) {
 }
 
 assert.ok(existsSync(`${dist}index.html`), 'Build the app first: npm run build');
-const browser = await chromium.launch({
-  channel: 'chrome',
+const browsers = {
   // Machines without a graphics card, such as GitHub's, draw in software.
-  args: ['--enable-unsafe-swiftshader'],
-});
-for (const [name, check] of Object.entries(checks)) {
-  // Without motion there is no animation to wait for.
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  page.setDefaultTimeout(15_000);
-  await page.route('http://localhost/**', (route) => {
-    const { pathname } = new URL(route.request().url());
-    const file = dist + (pathname.slice('/some/path/'.length) || 'index.html');
-    const found = pathname.startsWith('/some/path') && existsSync(file);
-    return route.fulfill(found ? { path: file } : { status: 404 });
-  });
-  await page.addInitScript(() => {
-    const { drawElementsInstanced } = WebGL2RenderingContext.prototype;
-    WebGL2RenderingContext.prototype.drawElementsInstanced = function (...args) {
-      this.canvas.draws = (this.canvas.draws ?? 0) + 1;
-      return drawElementsInstanced.apply(this, args);
-    };
-  });
-  try {
-    await check(page);
-    console.log(`ok: ${name}`);
-  } catch (error) {
-    process.exitCode = 1;
-    console.error(`FAILED: ${name}\n${error.message}`);
+  Chrome: () => chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] }),
+  WebKit: () => webkit.launch(),
+};
+for (const [browserName, launch] of Object.entries(browsers)) {
+  const browser = await launch();
+  for (const [name, check] of Object.entries(checks)) {
+    // Without motion there is no animation to wait for.
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(15_000);
+    await page.route('http://localhost/**', (route) => {
+      const { pathname } = new URL(route.request().url());
+      const file = dist + (pathname.slice('/some/path/'.length) || 'index.html');
+      const found = pathname.startsWith('/some/path') && existsSync(file);
+      return route.fulfill(found ? { path: file } : { status: 404 });
+    });
+    await page.addInitScript(() => {
+      const { drawElementsInstanced } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.drawElementsInstanced = function (...args) {
+        this.canvas.draws = (this.canvas.draws ?? 0) + 1;
+        return drawElementsInstanced.apply(this, args);
+      };
+    });
+    try {
+      await check(page);
+      console.log(`ok in ${browserName}: ${name}`);
+    } catch (error) {
+      process.exitCode = 1;
+      console.error(`FAILED in ${browserName}: ${name}\n${error.message}`);
+    }
+    await page.close();
   }
-  await page.close();
+  await browser.close();
 }
-await browser.close();

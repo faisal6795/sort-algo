@@ -178,4 +178,32 @@ describe('App', () => {
     await click('Randomize List');
     expect(status.textContent).toBe('');
   });
+
+  it('drops an opened link from the address once the setup changes', async () => {
+    history.replaceState(null, '', '#values=5,3,9,1&algorithms=heap');
+    const { fixture, page } = await render();
+    await fixture.whenStable();
+    expect(location.hash).toBe('#values=5,3,9,1&algorithms=heap');
+    page.querySelector<HTMLInputElement>('.algorithms input:not(:checked)')!.click();
+    await fixture.whenStable();
+    expect(location.hash).toBe('');
+  });
+
+  it('forgets a typing mistake when a link is opened', async () => {
+    const { fixture, page } = await render();
+    page.querySelector<HTMLButtonElement>('.details')!.click();
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('#tab-Options')!.click();
+    await fixture.whenStable();
+    option(page, 'Your own').click();
+    await fixture.whenStable();
+    page.querySelector<HTMLInputElement>('[type=text]')!.value = 'abc';
+    page.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('#custom-error')!.textContent).toContain('abc');
+    history.replaceState(null, '', '#values=5,3,9,1&algorithms=heap');
+    dispatchEvent(new Event('hashchange'));
+    await fixture.whenStable();
+    expect(page.querySelector('#custom-error')!.textContent).toBe('');
+  });
 });
