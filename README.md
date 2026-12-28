@@ -2,7 +2,7 @@
 
 A visual representation of some of the most common sorting algorithms for better understanding of the concepts behind each of them.
 
-[![The original page turning into the new 3D visualizer, then a sort, its code and a four-way race](docs/demo.webp)](docs/demo.mp4)
+[![The original page turning into the new 3D visualizer, then a sort, its code, a four-way race and the dark theme](docs/demo.webp)](docs/demo.mp4)
 
 [Watch the full-size video](docs/demo.mp4)
 
@@ -22,6 +22,22 @@ A visual representation of some of the most common sorting algorithms for better
 - Space plays or pauses and Escape closes the panel
 
 Built with Angular 22. Requires Node 22.22+, 24.15+ or 26+.
+
+## Screenshots
+
+|                                       Race up to four algorithms                                        |                                       Follow every step in plain words                                        |
+| :-----------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------: |
+| ![Four algorithms racing in 3D, with confetti for the winner](docs/screenshots/desktop-race-light.webp) | ![Quick sort in 3D beside its steps, with the current one marked](docs/screenshots/desktop-explain-dark.webp) |
+
+|                    Read and copy the code in 12 languages                     |                      Flat bars, and your choice of numbers and speed                       |
+| :---------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------: |
+| ![Merge sort beside its Python code](docs/screenshots/desktop-code-dark.webp) | ![Shell sort as flat bars beside the options](docs/screenshots/desktop-options-light.webp) |
+
+On a phone:
+
+|                             3D history                              |                                      Races                                       |                                         Costs                                         |                                          Options                                           |
+| :-----------------------------------------------------------------: | :------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------: |
+| ![Heap sort in 3D on a phone](docs/screenshots/phone-3d-light.webp) | ![Quick and merge sort racing on a phone](docs/screenshots/phone-race-dark.webp) | ![The costs of four algorithms in a table](docs/screenshots/phone-compare-light.webp) | ![The options in a sheet, with the theme switch](docs/screenshots/phone-options-dark.webp) |
 
 ## Commands
 
