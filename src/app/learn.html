@@ -1,0 +1,92 @@
+@if (racers().length === 1) {
+  <p>{{ algorithm().summary }}</p>
+  <section class="session" aria-labelledby="session">
+    <h3 id="session">How it works</h3>
+    <ng-container [ngTemplateOutlet]="controls" />
+    <ol>
+      @for (text of algorithm().pseudocode; track $index) {
+        <li
+          [attr.aria-current]="line() === $index ? 'step' : null"
+          [style.--line]="$index"
+          [style.padding-inline-start.rem]="0.5 + text.search(notSpace) * 0.5"
+        >
+          {{ text }}
+        </li>
+      }
+    </ol>
+  </section>
+  <h3>Cost for n values</h3>
+  <dl>
+    <dt>Best time</dt>
+    <dd>{{ algorithm().best }}</dd>
+    <dt>Average time</dt>
+    <dd>{{ algorithm().average }}</dd>
+    <dt>Worst time</dt>
+    <dd>{{ algorithm().worst }}</dd>
+    <dt>Extra memory</dt>
+    <dd>{{ algorithm().space }}</dd>
+    <dt>Keeps equal values in order</dt>
+    <dd>{{ algorithm().stable ? 'Yes' : 'No' }}</dd>
+  </dl>
+} @else {
+  <h3>How they compare</h3>
+  <p>
+    Each comparison, swap or overwrite is one step, and every algorithm takes its steps at the same
+    speed.
+  </p>
+  <section class="session" aria-labelledby="session">
+    <h3 id="session">Step through the race</h3>
+    <ng-container [ngTemplateOutlet]="controls" />
+  </section>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Sort</th>
+        <th scope="col">Average</th>
+        <th scope="col">Worst</th>
+        <th scope="col">Memory</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (racer of racers(); track racer.algorithm.id) {
+        <tr>
+          <th scope="row">{{ racer.algorithm.name }}</th>
+          <td>{{ racer.algorithm.average }}</td>
+          <td>{{ racer.algorithm.worst }}</td>
+          <td>{{ racer.algorithm.space }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}
+
+<ng-template #controls>
+  <div class="controls">
+    <button
+      type="button"
+      class="icon play tip-start"
+      [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
+      (click)="player.toggle()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          [attr.d]="player.playing() ? 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z' : 'M7 3.5v17L20 12z'"
+        />
+      </svg>
+    </button>
+    <button type="button" class="icon" aria-label="Back to start" (click)="player.stop()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h2.5v14H4zM13 5v14l-6-7zM20.5 5v14l-6-7z" />
+      </svg>
+    </button>
+    <button type="button" class="icon" aria-label="Step back" (click)="player.step(-1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" /></svg>
+    </button>
+    <button type="button" class="icon" aria-label="Step forward" (click)="player.step(1)">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15.5 5H18v14h-2.5zM5 5l9.5 7L5 19z" />
+      </svg>
+    </button>
+    <p>Step {{ player.position() }} of {{ player.length() }}</p>
+  </div>
+</ng-template>

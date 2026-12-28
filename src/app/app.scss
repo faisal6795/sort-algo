@@ -1,0 +1,1243 @@
+/* Screens where the details are a bottom sheet. Keep in step with SHEET in app.ts. */
+@mixin sheet {
+  @media (max-width: 48rem), (max-width: 64rem) and (orientation: portrait), (max-height: 30rem) {
+    @content;
+  }
+}
+
+/* Margins, padding and gaps are all multiples of 0.5rem (8px). */
+:host {
+  --edge: 1.5rem;
+  --panel: 0rem;
+  --spread: 1;
+
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--panel);
+  grid-template-areas: 'bar bar' 'stage panel' 'controls controls';
+  height: 100dvh;
+  padding: 1rem;
+  overflow: clip;
+  transition: grid-template var(--slow);
+}
+
+:host(.open) {
+  --panel: min(36rem, 40vw);
+}
+
+svg {
+  display: block;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+
+  &:not(.line) {
+    fill: currentColor;
+  }
+}
+
+/* Bar */
+
+header {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  /* Ends in line with the panel and the controls. The home link adds its own 0.5rem. */
+  padding: 0.5rem var(--edge) 0.5rem calc(var(--edge) - 0.5rem);
+}
+
+h1 {
+  font:
+    600 1.25rem/1.5rem 'Bricolage Grotesque',
+    sans-serif;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.home {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 0.5rem;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+
+  svg {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .small {
+    fill: #dc574c;
+  }
+
+  .medium {
+    fill: #4f7fdc;
+  }
+
+  .large {
+    fill: #2b9470;
+  }
+
+  &:hover {
+    background: var(--hover);
+  }
+
+  /* The logo sorts itself once: the tall block goes to the front, then swaps its way back. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sorting {
+      overflow: visible;
+
+      rect {
+        animation: logo-small 1300ms cubic-bezier(0.45, 0, 0.2, 1);
+        transform-box: fill-box;
+        transform-origin: bottom;
+      }
+
+      .medium {
+        animation-name: logo-medium;
+      }
+
+      .large {
+        animation-name: logo-large, logo-hop;
+      }
+    }
+  }
+}
+
+@keyframes logo-small {
+  28%,
+  38% {
+    translate: 10px;
+  }
+
+  62% {
+    translate: 0;
+  }
+}
+
+@keyframes logo-medium {
+  28%,
+  68% {
+    translate: 10px;
+  }
+
+  92% {
+    translate: 0;
+  }
+}
+
+@keyframes logo-large {
+  28%,
+  38% {
+    translate: -20px;
+  }
+
+  62%,
+  68% {
+    translate: -10px;
+  }
+
+  92% {
+    translate: 0;
+  }
+}
+
+/* Apart from the sideways move, so that never stops in mid-air. */
+@keyframes logo-hop {
+  12%,
+  48%,
+  78% {
+    transform: translateY(-4px) scaleY(1.04);
+  }
+
+  26%,
+  60%,
+  90% {
+    transform: scaleY(0.92);
+  }
+
+  36%,
+  66% {
+    transform: none;
+  }
+}
+
+.tools {
+  display: flex;
+  gap: 0.5rem;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--hover);
+      color: var(--text);
+
+      svg {
+        transform: var(--nudge);
+      }
+    }
+
+    &[aria-pressed='true'],
+    &[aria-expanded='true'] {
+      background: var(--raised);
+      box-shadow: inset 0 0 0 1px var(--control);
+      color: var(--text);
+    }
+  }
+
+  svg {
+    transition: transform var(--slow);
+  }
+
+  .race {
+    --nudge: rotate(-12deg) scale(1.1);
+  }
+
+  .cube {
+    --nudge: rotate(60deg);
+  }
+
+  .details {
+    --nudge: scaleX(1.15);
+  }
+}
+
+/* Stage */
+
+main {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  min-height: 0;
+
+  &.split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 1px;
+    background: var(--line);
+
+    /* A third racer takes the whole second row. */
+    .lane:nth-of-type(3):last-of-type {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Three or four landscapes pair up even on a phone. */
+  &.split.in-3d:has(.lane:nth-of-type(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.lane {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+  container: lane / size;
+
+  /* The next lane would cover the confetti. */
+  &:has(.first) {
+    z-index: 1;
+  }
+
+  > * {
+    /* Sized from the window, not the lane, so nothing moves when the panel opens. */
+    --title: min(5.75rem, 6.25vw, 18cqb);
+    --top: 0.5rem;
+    --gap: 1.5rem;
+    --counts: 2.5rem;
+    --head: calc(var(--top) + var(--title) + var(--gap) + var(--counts) + 0.5rem);
+  }
+}
+
+app-bars {
+  padding: 0 var(--edge);
+}
+
+app-history-3d {
+  padding-top: var(--head);
+}
+
+.head {
+  display: grid;
+  justify-items: start;
+  gap: var(--gap);
+  position: absolute;
+  inset: 0 0 auto;
+  padding: var(--top) var(--edge) 0;
+  pointer-events: none;
+}
+
+/* A fixed height, so the place can appear without moving the counts. */
+.title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: var(--title);
+}
+
+h2 {
+  font:
+    600 var(--title) / 1 'Bricolage Grotesque',
+    sans-serif;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.place {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--control);
+  font-size: 1.125rem;
+  font-weight: 700;
+  animation: pop 480ms var(--ease) backwards;
+
+  &.first {
+    background: var(--gold);
+    box-shadow: none;
+    color: #1b1d20;
+  }
+
+  i {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 12px;
+    border-radius: 2px;
+    opacity: 0;
+    /* The throw and the fall add up, so every piece follows one unbroken curve. */
+    animation:
+      confetti-throw 2000ms cubic-bezier(0.2, 0.5, 0.6, 1) var(--wait) backwards,
+      confetti-fall 2000ms cubic-bezier(0.333, 0, 0.667, 0.333) var(--wait) backwards,
+      confetti-spin 2000ms linear var(--wait) backwards;
+    animation-composition: replace, add, replace;
+
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
+
+    &:nth-of-type(3n) {
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    &:nth-of-type(4n) {
+      width: 4px;
+      height: 16px;
+    }
+  }
+}
+
+.stats {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+
+  li {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 0.5rem;
+    align-items: center;
+    line-height: 1.25rem;
+  }
+
+  svg {
+    grid-row: 1 / 3;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--control);
+  }
+
+  b {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+
+/* Racers: a strip with the three counts, each as wide as four digits so nothing moves. */
+.split {
+  .lane > * {
+    --title: min(4rem, 2.9vw, 16cqb);
+    --top: 1.5rem;
+    --gap: 1rem;
+    --counts: 3.5rem;
+  }
+
+  .title {
+    gap: 0.75rem;
+  }
+
+  .stats {
+    /* From the window, not the lane, so nothing moves when the panel opens. */
+    --pad: clamp(0.25rem, 2.5vw - 1.25rem, 1.25rem);
+
+    gap: 0;
+    padding: 0.5rem 0;
+    border-radius: 12px;
+    background: var(--raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+
+    li {
+      grid-template-columns: auto 1fr;
+      column-gap: 0.375rem;
+      flex: none;
+      padding: 0 var(--pad);
+
+      & + li {
+        border-left: 1px solid var(--line);
+      }
+    }
+
+    svg {
+      grid-row: auto;
+      width: 1.125rem;
+      height: 1.125rem;
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      color: var(--muted);
+    }
+
+    b {
+      min-width: 4ch;
+      font-size: 1.125rem;
+      line-height: 1.5rem;
+    }
+
+    span {
+      grid-column: 1 / -1;
+      font-size: 0.8125rem;
+      line-height: 1rem;
+    }
+  }
+
+  app-history-3d {
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Here the panel covers the lanes instead of narrowing them. */
+@include sheet {
+  .lane > * {
+    --title: min(5.75rem, 12.5vw, 18cqb);
+    --top: 1rem;
+    --gap: 1.5rem;
+  }
+
+  .split .lane > * {
+    --title: min(4rem, 11cqi, 16cqb);
+    --top: 1rem;
+    --gap: 0.75rem;
+  }
+
+  .split .stats {
+    --pad: min(2.5vw, 1.25rem);
+  }
+}
+
+@container lane (max-width: 26rem) or (max-height: 17rem) {
+  .place {
+    height: 1.5rem;
+    padding: 0 0.5rem;
+    font-size: 1rem;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+}
+
+/* No room for the words: icons and numbers on one line. */
+@container lane (max-width: 14rem) or (max-height: 15rem) {
+  .lane > * {
+    --counts: 1.5rem;
+  }
+
+  .split .lane > * {
+    --counts: 2rem;
+  }
+
+  .stats {
+    gap: 1rem;
+
+    li {
+      display: flex;
+    }
+
+    svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 4px;
+      border-radius: 4px;
+    }
+
+    b {
+      font-size: 1rem;
+    }
+
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .split .stats {
+    padding: 0.375rem 0;
+    border-radius: 8px;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+
+    b {
+      font-size: 0.9375rem;
+      line-height: 1.25rem;
+    }
+  }
+}
+
+@container lane (max-height: 12rem) {
+  .split .lane > * {
+    --top: 0.5rem;
+    --gap: 0.5rem;
+  }
+}
+
+/* Four racers on a phone: the counts share the width, and the place moves below them. */
+@container lane (max-width: 14rem) {
+  .head {
+    padding-inline: 0.75rem;
+  }
+
+  .split .stats {
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    li {
+      justify-content: center;
+      column-gap: 3px;
+      padding: 0;
+    }
+
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+
+    b {
+      min-width: 0;
+      font-size: 0.8125rem;
+    }
+  }
+
+  .place {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0.75rem;
+    font-size: 0.875rem;
+
+    svg {
+      display: none;
+    }
+  }
+}
+
+@container lane (max-width: 12rem) {
+  .head {
+    padding-inline: 0.5rem;
+  }
+
+  .split .stats {
+    svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+
+    b {
+      font-size: 0.75rem;
+    }
+  }
+}
+
+/* The smallest phones have no room for lines between four-digit counts. */
+@container lane (max-width: 9.75rem) {
+  .split .stats li + li {
+    border: 0;
+  }
+}
+
+/* Desktop racers: the counts end the line that the name starts, unless the open panel takes the
+   room. */
+@media (min-width: 78rem) and (min-height: 30.01rem) {
+  :host(:not(.open)) .split {
+    .lane > * {
+      --gap: 0rem;
+      --counts: max(0rem, 3.5rem - var(--title));
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats {
+      --pad: clamp(0.5rem, 2.5vw - 1.5rem, 1.25rem);
+    }
+  }
+}
+
+/* Two rows of racers on a phone held sideways are short, so the counts go beside the name. */
+@media (max-height: 30rem) {
+  .split .stats {
+    --pad: 0.5rem;
+  }
+
+  @container lane (min-width: 25.5rem) and (max-height: 10rem) {
+    .split .lane > * {
+      --top: 0.5rem;
+      --gap: 0rem;
+      --counts: calc(2rem - var(--title));
+    }
+
+    .split .head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .split .title {
+      height: 2rem;
+    }
+
+    .split .stats {
+      --pad: 0.25rem;
+    }
+  }
+}
+
+.message {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  translate: -50%;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  animation: appear var(--slow);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* Details. Beside the stage, the grid column opens first and the panel follows into the gap. */
+
+aside {
+  --away: 2rem 0;
+  --away-opacity: 0;
+
+  grid-area: panel;
+  width: min(36rem, 40vw);
+  min-height: 0;
+  padding: 0.5rem var(--edge) 0.5rem 1rem;
+  animation: slide-in var(--slow) 120ms backwards;
+
+  &.leaving {
+    animation: slide-out var(--slow) forwards;
+  }
+}
+
+.scrim {
+  display: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.1);
+}
+
+.top {
+  display: flex;
+  gap: 0.5rem;
+  position: relative;
+  z-index: 1;
+  padding: 1.5rem 1.5rem 0;
+}
+
+.tabs {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  border-radius: 8px;
+  background: var(--bg);
+
+  /* The marker slides to the chosen tab. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(100% / 3);
+    border-radius: 8px;
+    background: var(--text);
+    transform: translateX(calc(var(--at) * 100%));
+    transition: transform var(--slow);
+  }
+
+  button {
+    position: relative;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--muted);
+    font-size: 0.9375rem;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    &[aria-selected='true'] {
+      color: var(--bg);
+    }
+  }
+}
+
+.appear {
+  animation: appear var(--slow);
+}
+
+.options.pane,
+form {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+/* The knob slides under whichever of the sun and moon is on. */
+.switch {
+  display: flex;
+  position: relative;
+  border-radius: 1.5rem;
+  background: var(--track);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 4px;
+    width: 2.5rem;
+    border-radius: 50%;
+    background: var(--raised);
+    transition: transform var(--slow);
+  }
+
+  &:has(:checked)::before {
+    transform: translateX(3rem);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  svg {
+    position: relative;
+    width: 3rem;
+    height: 3rem;
+    padding: 0.875rem;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.pane {
+  flex: 1;
+  min-height: 0;
+  padding: 1.5rem;
+  overflow: hidden auto;
+  scrollbar-color: var(--muted) transparent;
+
+  .value {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [aria-invalid='true'] {
+    border-color: var(--error);
+  }
+}
+
+.close {
+  background: var(--bg);
+}
+
+/* Big enough to grab, with a button at each end for exact steps. */
+.slider {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+
+  .icon {
+    background: var(--bg);
+
+    &:hover:enabled {
+      background: var(--hover);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+
+  [type='range'] {
+    --bar: 0.5rem;
+    --thumb: 1.5rem;
+
+    height: 3rem;
+  }
+}
+
+.small {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  position: relative;
+  min-height: 2.5rem;
+  font-size: 0.9375rem;
+
+  /* Keeps the area to press at 48px. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -5px 0;
+  }
+}
+
+.actions {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+
+  .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0 0.5rem;
+    white-space: nowrap;
+  }
+}
+
+.error {
+  color: var(--error);
+
+  &:empty {
+    display: none;
+  }
+}
+
+/* Controls */
+
+footer {
+  grid-area: controls;
+  z-index: 1;
+  display: grid;
+  grid-template: auto auto / auto minmax(0, 1fr);
+  grid-template-areas: 'scrub scrub' 'play algorithms';
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem var(--edge) 1rem;
+}
+
+.scrub {
+  grid-area: scrub;
+}
+
+.play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--text);
+  color: var(--bg);
+
+  &:hover {
+    background: var(--strong-hover);
+    scale: 1.06;
+  }
+
+  &:active {
+    scale: 0.94;
+  }
+
+  svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  path {
+    transform-origin: center;
+    transition:
+      opacity var(--quick),
+      transform var(--slow);
+  }
+
+  &:not(.playing) .to-pause,
+  &.playing .to-play {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.5);
+  }
+}
+
+.algorithms {
+  grid-area: algorithms;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* --away is where the panel comes from and goes to. */
+@keyframes slide-in {
+  from {
+    opacity: var(--away-opacity);
+    translate: var(--away);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    opacity: var(--away-opacity);
+    translate: var(--away);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
+
+  60% {
+    scale: 1.12;
+  }
+}
+
+/* Air slows the throw down. */
+@keyframes confetti-throw {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: calc(var(--x) * var(--spread)) var(--y);
+  }
+}
+
+/* The easing above is time squared, which is how gravity pulls. */
+@keyframes confetti-fall {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 40rem;
+  }
+}
+
+@keyframes confetti-spin {
+  from {
+    opacity: 1;
+    transform: scale(0);
+  }
+
+  5% {
+    transform: rotate3d(1, 0.4, 0.8, calc(var(--turn) * 0.05));
+  }
+
+  70% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate3d(1, 0.4, 0.8, var(--turn));
+  }
+}
+
+/* Phones and upright tablets */
+@media (max-width: 48rem), (max-width: 64rem) and (orientation: portrait) {
+  :host {
+    --edge: 1rem;
+    --spread: 0.6;
+
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'controls' 'tools';
+    padding: 0.5rem;
+  }
+}
+
+/* Phones: the tools become a bar along the bottom. */
+@media (max-width: 48rem) and (min-height: 30.01rem) {
+  header {
+    display: contents;
+  }
+
+  h1 {
+    grid-area: bar;
+    justify-self: start;
+    padding: 0.5rem 0.5rem 0;
+  }
+
+  .tools {
+    grid-area: tools;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0 var(--edge) max(0.5rem, env(safe-area-inset-bottom));
+
+    button {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      height: 3.5rem;
+      padding: 0;
+      font-size: 0.8125rem;
+      line-height: 1rem;
+    }
+  }
+
+  .details svg {
+    rotate: 90deg;
+  }
+
+  main.split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  footer {
+    grid-template-areas: 'play scrub' 'algorithms algorithms';
+    gap: 0.5rem 1rem;
+    padding-block: 0.5rem;
+  }
+
+  .play {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .algorithms {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Short phones have no height for three or four rows of flat bars. */
+@media (max-width: 48rem) and (min-height: 30.01rem) and (max-height: 48rem) {
+  main.split:has(.lane:nth-of-type(3)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones held sideways */
+@media (max-height: 30rem) {
+  :host {
+    --edge: 1rem;
+
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-areas: 'bar' 'stage' 'controls';
+    padding: 0.5rem;
+  }
+
+  header {
+    padding-block: 0;
+  }
+
+  .tools {
+    svg {
+      width: 1rem;
+    }
+
+    button {
+      padding: 0 0.5rem;
+      font-size: 0.875rem;
+    }
+  }
+
+  footer {
+    gap: 0 1rem;
+    padding-block: 0 0.5rem;
+  }
+
+  .play {
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 8px;
+  }
+}
+
+/* Small screens: the details are a sheet over everything. */
+@include sheet {
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: rgb(0 0 0 / 0.3);
+    animation: fade-in var(--slow);
+
+    &.leaving {
+      animation: fade-out var(--slow) forwards;
+    }
+  }
+
+  aside {
+    --away: 0 100%;
+    --away-opacity: 1;
+
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 3;
+    width: auto;
+    max-width: 40rem;
+    height: min(80dvh, 44rem);
+    margin-inline: auto;
+    padding: 0;
+    translate: 0 var(--drag, 0);
+    transition: translate var(--slow);
+    animation-delay: 0s;
+
+    &.dragging {
+      transition: none;
+    }
+  }
+
+  .card {
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / 0.2);
+  }
+
+  .top {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    /* The handle to pull the sheet down by. */
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.5rem;
+      left: calc(50% - 1.5rem);
+      width: 3rem;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--control);
+    }
+  }
+
+  .pane {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-height: 30rem) {
+  aside {
+    height: calc(100dvh - 1rem);
+  }
+}

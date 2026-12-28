@@ -1,0 +1,85 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.area {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0 1rem;
+
+  h3 {
+    margin-right: auto;
+  }
+}
+
+.status {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.chip span {
+  min-width: 3rem;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+}
+
+pre {
+  margin: 0;
+  padding: 0.5rem 1rem 1rem;
+  overflow-x: auto;
+  font:
+    400 0.8125rem/1.5rem ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  tab-size: 4;
+  scrollbar-color: var(--muted) transparent;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.comment {
+  color: var(--muted);
+}
+
+.word {
+  color: var(--code-word);
+}
+
+.number {
+  color: var(--code-number);
+}

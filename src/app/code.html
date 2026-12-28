@@ -1,0 +1,45 @@
+@if (racers().length > 1) {
+  <fieldset>
+    <legend class="visually-hidden">Algorithm</legend>
+    @for (racer of racers(); track racer.algorithm.id) {
+      <label class="chip">
+        <input
+          type="radio"
+          name="code-algorithm"
+          [checked]="racer.algorithm.id === algorithm().id"
+          (change)="pick(racer.algorithm.id)"
+        />
+        <span>{{ racer.algorithm.name }}</span>
+      </label>
+    }
+  </fieldset>
+}
+<app-select label="Language" [options]="languages" [(value)]="language" />
+@if (source.error()) {
+  <p role="alert">The code couldn't load. Check your connection and try again.</p>
+  <button type="button" class="button" (click)="source.reload()">Try again</button>
+} @else {
+  <div class="area">
+    <div class="top">
+      <h3>{{ algorithm().name }} sort</h3>
+      <span class="status" role="status">{{ copyStatus() }}</span>
+      <button
+        type="button"
+        class="icon tip-end"
+        aria-label="Copy code"
+        [disabled]="!source.hasValue()"
+        (click)="copy()"
+      >
+        <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+          @if (copyStatus() === 'Copied') {
+            <path d="M5 12.500l4.500 4.500L19 7.500" />
+          } @else {
+            <path d="M9 9h11v11H9zM15 9V4H4v11h5" />
+          }
+        </svg>
+      </button>
+    </div>
+    <!-- Focusable, so the keyboard can scroll long lines. -->
+    <pre tabindex="0" [attr.aria-label]="algorithm().name + ' sort code'"><code>@for (part of parts(); track $index) {<span [class]="part.kind">{{ part.text }}</span>}</code></pre>
+  </div>
+}

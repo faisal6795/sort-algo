@@ -1,0 +1,415 @@
+<header [inert]="covered()">
+  <h1>
+    <!-- A plain link: loading the page again is the start screen. -->
+    <a
+      class="home"
+      href="./"
+      title="Back to the start screen"
+      (mouseenter)="logoSorting.set(true)"
+      (focus)="logoSorting.set(true)"
+    >
+      <svg
+        viewBox="0 0 32 32"
+        aria-hidden="true"
+        [class.sorting]="logoSorting()"
+        (animationend)="logoSorting.set(false)"
+      >
+        <rect class="small" x="2" y="18" width="8" height="12" rx="2" />
+        <rect class="medium" x="12" y="10" width="8" height="20" rx="2" />
+        <rect class="large" x="22" y="2" width="8" height="28" rx="2" />
+      </svg>
+      Sorting Algorithms
+    </a>
+  </h1>
+  <div class="tools">
+    <button
+      type="button"
+      class="race"
+      [attr.aria-pressed]="racing()"
+      (click)="setRacing(!racing())"
+    >
+      <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 21V4h12l-3 4 3 4H6" />
+      </svg>
+      Race
+    </button>
+    <button
+      type="button"
+      class="cube"
+      [attr.aria-pressed]="view() === '3d'"
+      (click)="view.set(view() === '3d' ? '2d' : '3d')"
+    >
+      <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />
+      </svg>
+      3D
+    </button>
+    <button
+      #details
+      type="button"
+      class="details"
+      aria-controls="panel"
+      [attr.aria-expanded]="open()"
+      (click)="setOpen(!open())"
+    >
+      <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16v14H4zM14 5v14" />
+      </svg>
+      Details
+    </button>
+  </div>
+</header>
+
+<main [inert]="covered()" [class.split]="racing()" [class.in-3d]="view() === '3d'">
+  @for (lane of lanes(); track lane.algorithm.id) {
+    <section class="lane">
+      @if (view() === '2d') {
+        <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
+      } @else {
+        <!-- The flat bars stand in while 3D downloads, and stay if it can't. -->
+        @defer (on immediate) {
+          <app-history-3d
+            animate.enter="appear"
+            [run]="lane.run"
+            [name]="lane.algorithm.name"
+            [longest]="player.length()"
+            (unsupported)="leave3d()"
+          />
+        } @placeholder {
+          <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
+        } @error {
+          <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
+        }
+      }
+      <div class="head">
+        <div class="title">
+          <h2>{{ lane.algorithm.name }} sort</h2>
+          @if (racing() && lane.place) {
+            <p class="place" [class.first]="lane.place === 1">
+              @if (lane.place === 1) {
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 3 1.5 5 4 5M16 5h4c0 3-1.5 5-4 5M12 13v4M8 20h8"
+                  />
+                </svg>
+                @for (piece of confetti; track $index) {
+                  <i
+                    [style.--x.px]="piece.x"
+                    [style.--y.px]="piece.y"
+                    [style.--turn.deg]="piece.turn"
+                    [style.--wait.ms]="piece.wait"
+                    [style.background]="piece.colour"
+                  ></i>
+                }
+              }
+              {{ ordinals[lane.place - 1] }}<span class="visually-hidden"> place</span>
+            </p>
+          }
+        </div>
+        <ul class="stats">
+          <li>
+            <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v16M8 20h8M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z" />
+            </svg>
+            <b>{{ lane.compares }}</b>&ngsp;<span>comparisons</span>
+          </li>
+          <li>
+            @if (lane.algorithm.writes === 'Swaps') {
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 9h15l-4-4M20 15H5l4 4" />
+              </svg>
+            } @else {
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v10M8 10l4 4 4-4M5 19h14" />
+              </svg>
+            }
+            <b>{{ lane.writes }}</b>&ngsp;<span>{{ lane.algorithm.writes.toLowerCase() }}</span>
+          </li>
+          @if (racing()) {
+            <li>
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19h5v-5h5V9h5V4" />
+              </svg>
+              <b>{{ lane.steps }}</b>&ngsp;<span>steps</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+  <p class="message" role="status">{{ message() }}</p>
+</main>
+
+@if (open()) {
+  <div class="scrim" animate.leave="leaving" (click)="setOpen(false)"></div>
+  <aside
+    #panel
+    id="panel"
+    aria-label="Details"
+    animate.leave="leaving"
+    [attr.role]="sheet() ? 'dialog' : null"
+    [attr.aria-modal]="sheet() || null"
+  >
+    <div class="card">
+      <div #grip class="top" (pointerdown)="drag($event, grip, panel)">
+        <div
+          class="tabs"
+          role="tablist"
+          aria-label="Details"
+          [style.--at]="tabs.indexOf(tab())"
+          (keydown)="moveTab($event)"
+        >
+          @for (name of tabs; track name) {
+            <button
+              type="button"
+              role="tab"
+              aria-controls="tab-panel"
+              [id]="'tab-' + name"
+              [attr.aria-selected]="tab() === name"
+              [tabindex]="tab() === name ? 0 : -1"
+              (click)="tab.set(name)"
+            >
+              {{ name }}
+            </button>
+          }
+        </div>
+        <button
+          type="button"
+          class="icon close tip-end"
+          aria-label="Close"
+          (click)="setOpen(false)"
+        >
+          <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      @if (tab() === 'Explain') {
+        <div
+          id="tab-panel"
+          class="pane"
+          role="tabpanel"
+          aria-labelledby="tab-Explain"
+          animate.enter="appear"
+        >
+          <app-learn [racers]="runs()" />
+        </div>
+      } @else if (tab() === 'Code') {
+        <div
+          id="tab-panel"
+          class="pane"
+          role="tabpanel"
+          aria-labelledby="tab-Code"
+          animate.enter="appear"
+        >
+          <app-code [racers]="runs()" [(language)]="language" />
+        </div>
+      } @else {
+        <div
+          id="tab-panel"
+          class="options pane"
+          role="tabpanel"
+          aria-labelledby="tab-Options"
+          animate.enter="appear"
+        >
+          <app-select
+            label="Numbers"
+            [options]="presets"
+            [value]="preset()"
+            (valueChange)="newData($any($event))"
+          />
+          @if (preset() === 'custom') {
+            <form (submit)="$event.preventDefault(); useCustom(custom.value)">
+              <input
+                #custom
+                type="text"
+                inputmode="text"
+                autocomplete="off"
+                aria-label="Your numbers"
+                aria-describedby="custom-error"
+                [value]="values().join(', ')"
+                [attr.aria-invalid]="!!customError()"
+              />
+              <button type="submit" class="button">Use numbers</button>
+            </form>
+          } @else {
+            <div>
+              <label class="row" for="size">
+                How many <span class="value">{{ values().length }}</span>
+              </label>
+              <div class="slider">
+                <button
+                  type="button"
+                  class="icon tip-start"
+                  aria-label="Fewer numbers"
+                  [disabled]="values().length === minSize"
+                  (click)="newData(preset(), values().length - 1)"
+                >
+                  <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 12h12" />
+                  </svg>
+                </button>
+                <input
+                  #size
+                  id="size"
+                  type="range"
+                  [min]="minSize"
+                  [max]="maxSize"
+                  [value]="values().length"
+                  [style.--fill]="(values().length - minSize) / (maxSize - minSize)"
+                  (input)="newData(preset(), +size.value)"
+                />
+                <button
+                  type="button"
+                  class="icon tip-end"
+                  aria-label="More numbers"
+                  [disabled]="values().length === maxSize"
+                  (click)="newData(preset(), values().length + 1)"
+                >
+                  <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 12h12M12 6v12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          }
+          <p id="custom-error" class="error" role="alert">{{ customError() }}</p>
+          <div>
+            <label class="row" for="speed">
+              Speed <span class="value">{{ player.stepsPerSecond() }} steps a second</span>
+            </label>
+            <div class="slider">
+              <button
+                type="button"
+                class="icon tip-start"
+                aria-label="Slower"
+                [disabled]="speedLevel() === 0"
+                (click)="nudgeSpeed(-1)"
+              >
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+              </button>
+              <input
+                #speed
+                id="speed"
+                type="range"
+                min="0"
+                max="3"
+                step="0.05"
+                [value]="speedLevel()"
+                [style.--fill]="speedLevel() / 3"
+                [attr.aria-valuetext]="player.stepsPerSecond() + ' steps a second'"
+                (input)="setSpeed(+speed.value)"
+              />
+              <button
+                type="button"
+                class="icon tip-end"
+                aria-label="Faster"
+                [disabled]="speedLevel() === 3"
+                (click)="nudgeSpeed(1)"
+              >
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 12h12M12 6v12" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          @if (preset() !== 'custom' && preset() !== 'reversed') {
+            <button type="button" class="button small" (click)="newData()">
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h3l10 10h3M17 14l3 3-3 3M4 17h3l3-3M14 10l3-3h3M17 4l3 3-3 3" />
+              </svg>
+              Randomize List
+            </button>
+          }
+          <label class="row">
+            Dark theme
+            <span class="switch">
+              <input type="checkbox" role="switch" [checked]="dark()" (change)="toggleTheme()" />
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"
+                />
+              </svg>
+              <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z" />
+              </svg>
+            </span>
+          </label>
+          <div>
+            <div class="row">
+              Share this setup <span class="value" role="status">{{ shareStatus() }}</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="button" (click)="copyLink()">
+                <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.700 5.700l1-1"
+                  />
+                </svg>
+                Copy link
+              </button>
+              @if (canShare) {
+                <button type="button" class="button" (click)="shareLink()">
+                  <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2" />
+                  </svg>
+                  Share
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </aside>
+}
+
+<footer [inert]="covered()">
+  <input
+    #scrub
+    class="scrub"
+    type="range"
+    aria-label="Position"
+    min="0"
+    [max]="player.length()"
+    [value]="player.position()"
+    [style.--fill]="player.position() / (player.length() || 1)"
+    (input)="player.seek(+scrub.value)"
+  />
+  <button
+    type="button"
+    class="play tip-start tip-up"
+    [class.playing]="player.playing()"
+    [attr.aria-label]="player.playing() ? 'Pause' : 'Play'"
+    (click)="player.toggle()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="to-play" d="M7 3.5v17L20 12z" />
+      <path class="to-pause" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" />
+    </svg>
+  </button>
+  <fieldset class="algorithms">
+    <legend class="visually-hidden">{{ racing() ? 'Algorithms' : 'Algorithm' }}</legend>
+    <!-- Separate inputs: turning checkboxes into radio buttons in place loses the selection. -->
+    @for (algorithm of algorithms; track algorithm.id) {
+      <label class="chip">
+        @if (racing()) {
+          <input
+            type="checkbox"
+            [checked]="selected().includes(algorithm.id)"
+            [disabled]="locked(algorithm.id)"
+            (change)="choose(algorithm.id)"
+          />
+        } @else {
+          <input
+            type="radio"
+            name="algorithm"
+            [checked]="selected().includes(algorithm.id)"
+            (change)="choose(algorithm.id)"
+          />
+        }
+        <span>{{ algorithm.name }}</span>
+      </label>
+    }
+  </fieldset>
+</footer>
