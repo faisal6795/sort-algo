@@ -89,6 +89,7 @@ const checks = {
     await pull(60);
     await picture(sheet);
     assert.equal((await sheet.boundingBox()).y, y, 'the sheet did not spring back');
+    assert.equal(await page.evaluate(() => `${getSelection()}`), '', 'the pull selected text');
     await pull(300);
     await sheet.waitFor({ state: 'detached' });
   },

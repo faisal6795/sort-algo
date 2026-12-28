@@ -1214,6 +1214,8 @@ footer {
 
   .top {
     touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
 
     /* The handle to pull the sheet down by. */
     &::before {
