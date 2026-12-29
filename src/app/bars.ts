@@ -14,6 +14,8 @@ import { Run, frameAt } from './run';
 /** Swaps shorter than this are a blur, so they are shown without movement. */
 const MIN_ANIMATION_MS = 50;
 const MAX_ANIMATION_MS = 260;
+/** How much of its space each bar fills, flat or in 3D. */
+export const BAR_FILL = 0.86;
 
 @Component({
   selector: 'app-bars',
@@ -29,7 +31,7 @@ const MAX_ANIMATION_MS = 260;
     }
   `,
   styleUrl: './bars.scss',
-  host: { role: 'img', '[attr.aria-label]': 'label()' },
+  host: { role: 'img', '[attr.aria-label]': 'label()', '[style.column-gap.%]': 'gap()' },
 })
 export class Bars {
   readonly run = input.required<Run>();
@@ -40,6 +42,10 @@ export class Bars {
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   protected readonly values = computed(() => frameAt(this.run(), this.player.position()));
+  /** Of the whole width, which has one gap fewer than it has bars. */
+  protected readonly gap = computed(
+    () => (100 * (1 - BAR_FILL)) / (this.run().size - 1 + BAR_FILL),
+  );
   protected readonly max = computed(() => Math.max(...frameAt(this.run(), 0)));
   private readonly scale = computed(() => scale(frameAt(this.run(), 0)));
   private readonly done = computed(() => this.player.position() >= this.run().steps.length);

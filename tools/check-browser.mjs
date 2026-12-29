@@ -62,6 +62,56 @@ const checks = {
     await reset.waitFor({ state: 'detached' });
   },
 
+  async 'switching between 3D and flat bars moves nothing else'(page) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, `#values=${values(20)}&algorithms=heap,quick,merge`);
+    const button = page.getByRole('button', { name: '3D', exact: true });
+    const places = () =>
+      page.locator('h2, .stats, footer button').evaluateAll((all) =>
+        all.map((element) => {
+          const { x, y } = element.getBoundingClientRect();
+          return [x, y];
+        }),
+      );
+    const before = await places();
+    await button.click();
+    assert.equal(await page.locator('canvas').count(), 3, 'the blocks left before they were flat');
+    assert.deepEqual(await places(), before);
+    await page.locator('canvas').first().waitFor({ state: 'detached' });
+    assert.ok(await page.locator('.bar').first().isVisible(), 'no flat bars');
+    assert.deepEqual(await places(), before);
+    // A second click during the turn goes back.
+    await button.click();
+    await page.locator('canvas').first().waitFor();
+    await button.click();
+    await button.click();
+    await page.locator('.bar').first().waitFor({ state: 'detached' });
+    assert.equal(await page.locator('canvas').count(), 3);
+    assert.deepEqual(await places(), before);
+  },
+
+  async 'the place fits beside the name on phones'(page) {
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, `#values=${values(20)}&algorithms=heap,selection,insertion,merge`);
+      const position = page.getByLabel('Position');
+      await position.fill(await position.getAttribute('max'));
+      await page.locator('.place').nth(3).waitFor();
+      const lanes = await page.locator('.lane').evaluateAll((all) =>
+        all.map((lane) => {
+          const [name, place, counts] = ['h2', '.place', '.stats'].map((selector) =>
+            lane.querySelector(selector).getBoundingClientRect(),
+          );
+          return (
+            place.left >= name.right && place.right <= counts.right && place.bottom <= counts.top
+          );
+        }),
+      );
+      assert.deepEqual(lanes, [true, true, true, true], `at ${width}px`);
+      await page.goto('about:blank');
+    }
+  },
+
   async 'racers that leave give their graphics context back'(page) {
     await open(page, `#values=${values(10)}&algorithms=heap,quick,merge`);
     const leaving = page.locator('canvas').last();

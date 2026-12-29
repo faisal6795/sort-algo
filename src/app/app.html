@@ -33,12 +33,7 @@
       </svg>
       Race
     </button>
-    <button
-      type="button"
-      class="cube"
-      [attr.aria-pressed]="view() === '3d'"
-      (click)="view.set(view() === '3d' ? '2d' : '3d')"
-    >
+    <button type="button" class="cube" [attr.aria-pressed]="view() === '3d'" (click)="toggleView()">
       <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />
       </svg>
@@ -60,12 +55,13 @@
   </div>
 </header>
 
-<main [inert]="covered()" [class.split]="racing()" [class.in-3d]="view() === '3d'">
+<main [inert]="covered()" [class.split]="racing()">
   @for (lane of lanes(); track lane.algorithm.id) {
     <section class="lane">
-      @if (view() === '2d') {
+      @if (view() === '2d' || shown() !== '3d') {
         <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
-      } @else {
+      }
+      @if (view() === '3d' || shown() !== '2d') {
         <!-- The flat bars stand in while 3D downloads, and stay if it can't. -->
         @defer (on immediate) {
           <app-history-3d
@@ -73,12 +69,11 @@
             [run]="lane.run"
             [name]="lane.algorithm.name"
             [longest]="player.length()"
+            [flat]="view() === '2d'"
+            [unfold]="shown() === 'turning'"
+            (settled)="shown.set(view())"
             (unsupported)="leave3d()"
           />
-        } @placeholder {
-          <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
-        } @error {
-          <app-bars animate.enter="appear" [run]="lane.run" [name]="lane.algorithm.name" />
         }
       }
       <div class="head">

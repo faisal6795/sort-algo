@@ -74,6 +74,8 @@ export class App {
   protected readonly logoSorting = signal(false);
   protected readonly racing = computed(() => this.selected().length > 1);
   protected readonly view = signal<'2d' | '3d'>('3d');
+  /** What is on the page. Both views are while 3D loads, and while one turns into the other. */
+  protected readonly shown = signal<'loading' | 'turning' | '2d' | '3d'>('loading');
   protected readonly tabs = TABS;
   protected readonly tab = signal<(typeof TABS)[number]>('Explain');
   protected readonly open = signal(false);
@@ -254,8 +256,14 @@ export class App {
     }
   }
 
+  protected toggleView(): void {
+    this.view.update((view) => (view === '3d' ? '2d' : '3d'));
+    this.shown.set('turning');
+  }
+
   protected leave3d(): void {
     this.view.set('2d');
+    this.shown.set('2d');
     this.say("This browser can't show 3D, so here are the flat bars");
   }
 
