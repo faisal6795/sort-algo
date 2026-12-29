@@ -30,6 +30,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { BAR_FILL } from './bars';
 import { barColour, scale } from './colour';
 import { Player } from './player';
 import { Run, frameAt } from './run';
@@ -42,6 +43,8 @@ const MAX_LENGTH = 66;
 const MAX_ROW_DEPTH = 3;
 /** How far one arrow key press turns the scene, in radians. */
 const TURN = 0.12;
+/** The turn between the flat bars and the landscape. */
+const MORPH_MS = 900;
 
 /** Each moment of the sort becomes a row of bars, so the whole sort forms a landscape. */
 @Component({
@@ -55,7 +58,7 @@ const TURN = 0.12;
       [attr.aria-label]="label()"
       (keydown)="turn($event)"
     ></div>
-    @if (moved()) {
+    @if (moved() && !flat()) {
       <button type="button" class="button" (click)="resetView()">Reset view</button>
     }
   `,
@@ -66,9 +69,16 @@ export class History3d {
   readonly name = input.required<string>();
   /** Steps in the longest run on screen. Sharing it makes a shorter landscape mean a quicker sort. */
   readonly longest = input.required<number>();
+  /** Show the scene from the front, exactly over the flat bars. */
+  readonly flat = input(false);
+  /** Start from the flat bars and turn into the landscape. */
+  readonly unfold = input(false);
+  /** The turn to or from the flat bars is over. */
+  readonly settled = output<void>();
   /** The browser has no WebGL. */
   readonly unsupported = output<void>();
 
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly player = inject(Player);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   private readonly ready = signal(false);
@@ -81,6 +91,9 @@ export class History3d {
   private readonly camera = new PerspectiveCamera(20, 1, 1, 2000);
   private readonly box = new BoxGeometry().translate(0, 0.5, 0);
   private readonly material = new MeshLambertMaterial();
+  /** 1 shows the plain colours of the flat bars, 0 the lit ones. */
+  private readonly flatness = { value: 0 };
+  private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly ground = new Mesh(
     new PlaneGeometry(600, 600).rotateX(-Math.PI / 2),
     new ShadowMaterial({ opacity: 0.2 }),
@@ -105,6 +118,13 @@ export class History3d {
   private rowDepth = 1;
   private length = 1;
   private front = 0;
+  /** Where the bars that show the current step stand. */
+  private now = 0;
+  /** From 0, the flat bars, to 1, the landscape. */
+  private progress = 1;
+  private frame = 0;
+  /** The flat bars on the page: pixels per unit, and their height next to the 3D ones. */
+  private page = { scale: 1, height: 1 };
 
   /** Stands still once this run is finished, so its picture isn't drawn again. */
   private readonly at = computed(() => Math.min(this.player.position(), this.run().steps.length));
@@ -117,7 +137,12 @@ export class History3d {
     effect(() => {
       if (this.ready()) this.show(this.run(), this.at());
     });
+    effect(() => {
+      this.flat();
+      if (this.ready()) this.morph();
+    });
     inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(this.frame);
       this.resizeObserver?.disconnect();
       this.clear();
       this.controls?.dispose();
@@ -136,7 +161,6 @@ export class History3d {
 
   protected resetView(): void {
     this.moved.set(false);
-    this.fit();
     this.render();
   }
 
@@ -167,11 +191,62 @@ export class History3d {
     camera.position.copy(controls.target).addScaledVector(direction, distance * 1.12);
   }
 
+  /** Turn towards the view that `flat` asks for, from wherever the last turn got to. */
+  private morph(): void {
+    cancelAnimationFrame(this.frame);
+    const goal = this.flat() ? 0 : 1;
+    let last: number | undefined;
+    const tick = (time: number) => {
+      if (last === undefined) this.measure();
+      const passed = this.reducedMotion.matches
+        ? 1
+        : Math.min(time - (last ?? time), 50) / MORPH_MS;
+      last = time;
+      this.progress = MathUtils.clamp(this.progress + (goal ? passed : -passed), 0, 1);
+      this.redraw();
+      if (this.progress === goal) this.settled.emit();
+      else this.frame = requestAnimationFrame(tick);
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private measure(): void {
+    const bars = [...this.host.parentElement!.querySelectorAll('app-bars .bar')].map((bar) =>
+      bar.getBoundingClientRect(),
+    );
+    if (bars.length < 2) return;
+    const space = (bars.at(-1)!.left - bars[0].left) / (bars.length - 1);
+    const scale = (space * bars.length) / WIDTH;
+    const tallest = Math.max(...bars.map(({ height }) => height));
+    this.page = { scale, height: tallest / scale / HEIGHT };
+  }
+
+  private get turned(): number {
+    return MathUtils.smootherstep(this.progress, 0, 1);
+  }
+
+  /** Move the camera part of the way to where the front row covers the flat bars. */
+  private flatten(turned: number): void {
+    const { camera, now, page } = this;
+    const { target } = this.controls!;
+    const view = new Spherical().setFromVector3(camera.position.clone().sub(target));
+    const height = this.stage()!.nativeElement.clientHeight / page.scale;
+    const distance = height / 2 / Math.tan(MathUtils.degToRad(camera.fov) / 2);
+    const centre = new Vector3(0, height / 2, now).lerp(target, turned);
+    view.set(
+      MathUtils.lerp(distance, view.radius, turned),
+      MathUtils.lerp(Math.PI / 2, view.phi, turned),
+      view.theta * turned,
+    );
+    camera.position.setFromSpherical(view).add(centre);
+    camera.lookAt(centre);
+  }
+
   protected turn(event: KeyboardEvent): void {
     const [across, up] =
       { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key] ??
       [];
-    if (across === undefined || !this.controls) return;
+    if (across === undefined || !this.controls?.enabled) return;
     event.preventDefault();
     const { target } = this.controls;
     const angle = new Spherical().setFromVector3(this.camera.position.clone().sub(target));
@@ -196,6 +271,15 @@ export class History3d {
     stage.append(this.renderer.domElement);
     // Three.js recovers its own state first, but doesn't draw.
     this.renderer.domElement.addEventListener('webglcontextrestored', () => this.redraw());
+
+    this.material.onBeforeCompile = (shader) => {
+      shader.uniforms['flatness'] = this.flatness;
+      shader.fragmentShader = `uniform float flatness;\n${shader.fragmentShader}`.replace(
+        '#include <opaque_fragment>',
+        'outgoingLight = mix(outgoingLight, diffuseColor.rgb, flatness);\n#include <opaque_fragment>',
+      );
+    };
+    if (this.flat() || this.unfold()) this.progress = 0;
 
     this.renderer.shadowMap.enabled = true;
     this.ground.receiveShadow = true;
@@ -233,8 +317,8 @@ export class History3d {
     this.renderer!.setSize(clientWidth, clientHeight);
     this.camera.aspect = clientWidth / clientHeight;
     this.camera.updateProjectionMatrix();
-    if (this.moved()) this.render();
-    else this.resetView();
+    this.measure();
+    this.redraw();
   }
 
   private build(run: Run, longest: number): void {
@@ -280,13 +364,13 @@ export class History3d {
     const firstHidden = rowSteps.findIndex((step) => step > at);
     past.count = (firstHidden < 0 ? rowSteps.length : firstHidden) * run.size;
 
-    const z = this.rowZ(at / this.stepsPerRow + 1);
+    this.now = this.rowZ(at / this.stepsPerRow + 1);
     const step = at < run.steps.length ? run.steps[at - 1] : undefined;
     const color = new Color();
     frameAt(run, at).forEach((value, i) => {
       const active = step && (step.a === i || (step.type !== 'set' && step.b === i));
       const highlight = step?.type === 'compare' ? this.compare : this.write;
-      present.setMatrixAt(i, this.barMatrix(run.size, i, value, z));
+      present.setMatrixAt(i, this.barMatrix(run.size, i, value, this.now));
       present.setColorAt(i, active ? highlight : color.set(this.colourOf(value)));
     });
     present.instanceMatrix.needsUpdate = true;
@@ -294,9 +378,9 @@ export class History3d {
     this.sun.shadow.needsUpdate = true;
     // This run's own position, so a finished racer keeps its size while the others play on.
     this.front = this.rowZ(at / this.stepsPerRow + 2);
-    // Once turned by hand, the view stays where it was put.
-    if (!this.moved()) this.fit();
     this.render();
+    // Hides the flat bars, see app.scss.
+    this.host.classList.add('drawn');
   }
 
   private readTheme(): void {
@@ -317,7 +401,7 @@ export class History3d {
   private barMatrix(size: number, i: number, value: number, z: number): Matrix4 {
     const width = WIDTH / size;
     return new Matrix4()
-      .makeScale(width * 0.86, (value / this.max) * HEIGHT, this.rowDepth)
+      .makeScale(width * BAR_FILL, (value / this.max) * HEIGHT, this.rowDepth)
       .setPosition((i + 0.5) * width - WIDTH / 2, 0, z);
   }
 
@@ -329,6 +413,25 @@ export class History3d {
   }
 
   private render(): void {
-    this.renderer?.render(this.scene, this.camera);
+    const { camera, controls, past, present, turned } = this;
+    if (!this.renderer || !controls) return;
+    // Once turned by hand, the view stays where it was put.
+    if (!this.moved()) this.fit();
+    controls.enabled = turned === 1;
+    this.flatness.value = 1 - turned;
+    this.ground.material.opacity = 0.2 * turned;
+    if (past && present) {
+      // The history rises from the ground behind the current bars, which gain their depth.
+      past.visible = turned > 0;
+      past.scale.y = Math.max(turned, 0.001);
+      const depth = Math.max(turned, 0.001);
+      present.scale.set(1, MathUtils.lerp(this.page.height, 1, turned), depth);
+      present.position.z = this.now * (1 - depth);
+    }
+    const position = camera.position.clone();
+    if (turned < 1) this.flatten(turned);
+    this.renderer.render(this.scene, camera);
+    camera.position.copy(position);
+    camera.lookAt(controls.target);
   }
 }

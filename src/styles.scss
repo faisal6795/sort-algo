@@ -20,7 +20,7 @@
   --slow: 360ms var(--ease);
 
   --error: light-dark(#b3261e, #f2938c);
-  --compare: light-dark(#ffffff, #747a83);
+  --compare: #747a83;
   --write: light-dark(#1b1d20, #ffffff);
 }
 
@@ -299,7 +299,7 @@ button[aria-label] {
   ::before,
   ::after {
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    transition-duration: 0s !important;
   }
 }
 

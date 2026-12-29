@@ -2,7 +2,7 @@
 
 A visual representation of some of the most common sorting algorithms for better understanding of the concepts behind each of them.
 
-[![The original page turning into the new 3D visualizer, then a sort, its code, a four-way race and the dark theme](docs/demo.webp)](docs/demo.mp4)
+[![The original page turning into the new visualizer, its flat bars turning into 3D, then a sort, its code, a four-way race and the dark theme](docs/demo.webp)](docs/demo.mp4)
 
 [Watch the full-size video](docs/demo.mp4)
 

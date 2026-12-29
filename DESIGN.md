@@ -23,7 +23,6 @@ typography:
     fontWeight: 500
     lineHeight: 1.5
 rounded:
-  bar: '4px'
   control: '8px'
   play: '16px'
   panel: '16px'
@@ -43,10 +42,10 @@ Colour appears in four places only: the blocks, the logo made from them, the win
 
 Blocks run from the smallest value to the largest through `#d0702a`, `#dc574c`, `#cf4f88`, `#9a63cf`, `#4f7fdc`, `#1f8fa6`, `#2b9470`. All reach at least 3:1 against both backgrounds, which `colour.spec.ts` checks.
 
-| Block                        | Light theme           | Dark theme           |
-| ---------------------------- | --------------------- | -------------------- |
-| Being compared               | White, outlined in 2D | Grey, outlined in 2D |
-| Being swapped or overwritten | Near black            | White                |
+| Block                        | Light theme | Dark theme |
+| ---------------------------- | ----------- | ---------- |
+| Being compared               | Grey        | Grey       |
+| Being swapped or overwritten | Near black  | White      |
 
 The icon tiles beside the counts all look the same: a raised surface with a thin outline.
 
@@ -84,6 +83,7 @@ Figures that change use tabular numbers.
 One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anything that opens. Reduced motion switches all of it off.
 
 - **The details panel** opens its own grid track on desktop, so the stage gives way before it arrives. The bottom sheet rises from the bottom edge, follows a finger down, and leaves the same way.
+- **2D and 3D** are one object. The 3D scene starts as the flat bars seen from the front, then the view swings round while the history rises behind them (900ms). Going back plays it in reverse. Nothing else on the page moves.
 - **Tabs and the theme switch** slide their marker to the new choice.
 - **Buttons** shrink slightly when pressed. Tool icons make one small move on hover.
 - **The logo** sorts itself once on hover or keyboard focus: the tall block goes to the front, then swaps its way back.
@@ -106,5 +106,5 @@ One curve, `cubic-bezier(0.22, 1, 0.36, 1)`: 160ms for feedback, 360ms for anyth
 
 - Do keep colour to the four places above. Apart from "How it works", don't tint backgrounds, text or controls.
 - Do check new block colours against both backgrounds.
-- Do keep a second cue besides colour for the compared bars in 2D.
+- Do keep the bars the same in 2D and 3D and at every screen size: square corners, no outline, 86% of their space.
 - Don't add glows or gradients to the interface, or shadows to anything but the details panel.
