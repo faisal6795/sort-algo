@@ -2,9 +2,9 @@
 
 A visual representation of some of the most common sorting algorithms for better understanding of the concepts behind each of them.
 
-[![The original page turning into the new visualizer, its flat bars turning into 3D, then a sort, its code, a four-way race and the dark theme](docs/demo.webp)](docs/demo.mp4)
+[![A captioned tour of the app: 3D and flat bars, playback, counters, all eight algorithms, pseudocode, costs, code in 12 languages, number and speed options, sharing, a four-way race, the dark theme and the phone layout](docs/demo.webp)](https://faisal6795.github.io/sorting/)
 
-[Watch the full-size video](docs/demo.mp4)
+[Open the live app](https://faisal6795.github.io/sorting/) or [download this video with sound](docs/demo.mp4?raw=true)
 
 ## Features
 
