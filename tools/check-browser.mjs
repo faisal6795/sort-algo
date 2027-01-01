@@ -59,6 +59,7 @@ const checks = {
     assert.equal(await button.getAttribute('aria-pressed'), 'false');
     assert.ok(await page.locator('.bar').first().isVisible(), 'no flat bars');
     // Choosing an algorithm clears the message, and asking for 3D again brings it back.
+    await menuButton(page).click();
     await page.getByRole('radio', { name: 'Quick' }).click({ force: true });
     await message.waitFor({ state: 'detached' });
     await button.click();
@@ -136,8 +137,82 @@ const checks = {
     await open(page, `#values=${values(10)}&algorithms=heap,quick,merge`);
     const leaving = page.locator('canvas').last();
     const context = await leaving.evaluateHandle((element) => element.getContext('webgl2'));
+    await menuButton(page).click();
     await page.getByRole('checkbox', { name: 'Merge' }).click({ force: true });
     await page.waitForFunction((gl) => gl.isContextLost(), context);
+  },
+
+  async 'the algorithm menu answers to the mouse and the keyboard'(page) {
+    await open(page, '');
+    const button = menuButton(page);
+    const menu = page.locator('#algorithms');
+    await button.click();
+    const colours = await menu
+      .locator('.chip span')
+      .evaluateAll((all) => all.map((name) => getComputedStyle(name).color));
+    assert.equal(new Set(colours).size, 1, 'the chosen name has another colour');
+    await menu.getByText('Shell').click({ force: true });
+    await menu.waitFor({ state: 'hidden' });
+    await page.getByText('Shell sort', { exact: true }).waitFor();
+
+    // The arrow keys try one after another, and Enter closes.
+    await button.click();
+    await page.getByRole('radio', { name: 'Shell' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await page.getByText('Merge sort').waitFor();
+    assert.ok(await menu.isVisible(), 'an arrow key closed the menu');
+    await page.keyboard.press('Enter');
+    await menu.waitFor({ state: 'hidden' });
+
+    await page.getByRole('button', { name: 'Details' }).click();
+    // Starting a race opens the menu, ready to pick from.
+    await page.getByRole('button', { name: 'Race' }).click();
+    await menu.getByText('Pick 2 to 4 to race').waitFor();
+    await page.waitForFunction(() => document.activeElement.closest('#algorithms'));
+    await menu.getByText('Radix').click({ force: true });
+    await page.getByRole('checkbox', { name: 'Heap' }).focus();
+    await page.keyboard.press('Space');
+    await page.getByText('Heap sort').waitFor();
+    assert.equal(await page.locator('.lane').count(), 4);
+    assert.ok(await page.getByRole('checkbox', { name: 'Bubble' }).isDisabled(), 'a fifth fits');
+    assert.equal(await page.getByRole('button', { name: 'Pause' }).count(), 0, 'Space also played');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.ok(await page.locator('#panel').isVisible(), 'Escape closed the panel too');
+  },
+
+  async 'the algorithm menu fits on every screen'(page) {
+    const sizes = [
+      [320, 568],
+      [360, 740],
+      [390, 844],
+      [568, 320],
+      [844, 390],
+      [768, 1024],
+    ];
+    for (const [width, height] of [...sizes, [820, 700], [1440, 900]]) {
+      await page.setViewportSize({ width, height });
+      await open(page, `#values=${values(20)}&algorithms=heap,selection,insertion,merge`);
+      for (const racing of [true, false]) {
+        if (!racing) await page.getByRole('button', { name: 'Race' }).click();
+        await menuButton(page).click();
+        const [home, button, tools, menu, play, scrub] = await Promise.all(
+          ['.home', '.picker', '.tools', '#algorithms', '.play', '.scrub'].map((s) =>
+            page.locator(s).boundingBox(),
+          ),
+        );
+        const at = `at ${width}x${height}`;
+        assert.ok(home.x + home.width <= button.x, `the button covers the name ${at}`);
+        const beside = tools.y < button.y + button.height;
+        assert.ok(!beside || button.x + button.width <= tools.x, `it covers the tools ${at}`);
+        assert.ok(tools.x + tools.width <= width, `the tools are cut off ${at}`);
+        assert.ok(play.x + play.width <= scrub.x, `play is not before the timeline ${at}`);
+        assert.ok(menu.x >= 0 && menu.x + menu.width <= width, `the menu is too wide ${at}`);
+        assert.ok(menu.y + menu.height <= height, `the menu is too tall ${at}`);
+        await page.keyboard.press('Escape');
+      }
+      await page.goto('about:blank');
+    }
   },
 
   async 'the sheet springs back from a short pull and closes on a long one'(page) {
@@ -216,6 +291,7 @@ const checks = {
 };
 
 const values = (n) => Array.from({ length: n }, (_, i) => ((i * 17) % n) + 1).join(',');
+const menuButton = (page) => page.getByRole('button', { name: /^Algorithm/ });
 const draws = (canvas) => canvas.evaluate((element) => element.draws);
 
 /** The element once two frames have passed, so every pending drawing is in it. */

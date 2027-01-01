@@ -23,6 +23,8 @@ describe('App', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual }),
   );
+  // Nor does it have popovers.
+  beforeAll(() => (HTMLElement.prototype.showPopover ??= () => undefined));
   afterEach(() => history.replaceState(null, '', location.pathname));
 
   it('starts with one algorithm and 44 bars', async () => {
@@ -76,11 +78,10 @@ describe('App', () => {
       );
     await pick('Race');
     expect(checked()).toEqual(['Heap', 'Quick']);
-    const status = page.querySelector('[role=status]')!;
-    expect(status.textContent).toContain('Pick up to 4');
+    expect(page.querySelector('.algorithms')!.textContent).toContain('Pick 2 to 4 to race');
     page.querySelector<HTMLInputElement>('.algorithms input:not(:checked)')!.click();
     await fixture.whenStable();
-    expect(status.textContent).toBe('');
+    expect(checked().length).toBe(3);
     await pick('Race');
     expect(checked()).toEqual(['Heap']);
   });

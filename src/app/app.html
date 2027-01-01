@@ -21,6 +21,50 @@
       Sorting Algorithms
     </a>
   </h1>
+  <button #picker type="button" class="picker" popovertarget="algorithms">
+    <span class="visually-hidden">{{ racing() ? 'Algorithms' : 'Algorithm' }}:</span>
+    {{ racing() ? selected().length + ' sorts' : runs()[0].algorithm.name }}
+    <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" /></svg>
+  </button>
+  <fieldset
+    #menu
+    id="algorithms"
+    class="algorithms"
+    popover
+    [attr.aria-describedby]="racing() ? 'race-hint' : null"
+    (beforetoggle)="placeMenu(picker, menu)"
+    (toggle)="focusMenu()"
+    (click)="onMenuClick($event)"
+  >
+    <legend class="visually-hidden">{{ racing() ? 'Algorithms' : 'Algorithm' }}</legend>
+    @if (racing()) {
+      <p id="race-hint">Pick 2 to {{ maxRacers }} to race</p>
+    }
+    <!-- Separate inputs: turning checkboxes into radio buttons in place loses the selection. -->
+    @for (algorithm of algorithms; track algorithm.id) {
+      <label class="chip">
+        @if (racing()) {
+          <input
+            type="checkbox"
+            [checked]="selected().includes(algorithm.id)"
+            [disabled]="locked(algorithm.id)"
+            (change)="choose(algorithm.id)"
+          />
+        } @else {
+          <input
+            type="radio"
+            name="algorithm"
+            [checked]="selected().includes(algorithm.id)"
+            (change)="choose(algorithm.id)"
+          />
+        }
+        <span>
+          <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+          {{ algorithm.name }}
+        </span>
+      </label>
+    }
+  </fieldset>
   <div class="tools">
     <button
       type="button"
@@ -367,17 +411,6 @@
 }
 
 <footer [inert]="covered()">
-  <input
-    #scrub
-    class="scrub"
-    type="range"
-    aria-label="Position"
-    min="0"
-    [max]="player.length()"
-    [value]="player.position()"
-    [style.--fill]="player.position() / (player.length() || 1)"
-    (input)="player.seek(+scrub.value)"
-  />
   <button
     type="button"
     class="play tip-start tip-up"
@@ -390,28 +423,15 @@
       <path class="to-pause" d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z" />
     </svg>
   </button>
-  <fieldset class="algorithms">
-    <legend class="visually-hidden">{{ racing() ? 'Algorithms' : 'Algorithm' }}</legend>
-    <!-- Separate inputs: turning checkboxes into radio buttons in place loses the selection. -->
-    @for (algorithm of algorithms; track algorithm.id) {
-      <label class="chip">
-        @if (racing()) {
-          <input
-            type="checkbox"
-            [checked]="selected().includes(algorithm.id)"
-            [disabled]="locked(algorithm.id)"
-            (change)="choose(algorithm.id)"
-          />
-        } @else {
-          <input
-            type="radio"
-            name="algorithm"
-            [checked]="selected().includes(algorithm.id)"
-            (change)="choose(algorithm.id)"
-          />
-        }
-        <span>{{ algorithm.name }}</span>
-      </label>
-    }
-  </fieldset>
+  <input
+    #scrub
+    class="scrub"
+    type="range"
+    aria-label="Position"
+    min="0"
+    [max]="player.length()"
+    [value]="player.position()"
+    [style.--fill]="player.position() / (player.length() || 1)"
+    (input)="player.seek(+scrub.value)"
+  />
 </footer>

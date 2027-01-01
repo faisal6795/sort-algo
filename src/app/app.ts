@@ -58,6 +58,7 @@ const CONFETTI = Array.from({ length: 72 }, (_, i) => ({
   host: {
     '(document:keydown)': 'onKey($event)',
     '(document:keyup)': 'onKey($event)',
+    '(window:resize)': 'closeMenu()',
     '[class.open]': 'open()',
   },
   styleUrl: './app.scss',
@@ -68,6 +69,7 @@ export class App {
   protected readonly presets = [...PRESETS, { id: 'custom', name: 'Your own' }];
   protected readonly minSize = MIN_SIZE;
   protected readonly maxSize = MAX_SIZE;
+  protected readonly maxRacers = MAX_RACERS;
 
   /** Ids of the algorithms on screen. More than one makes it a race. */
   protected readonly selected = signal(['heap']);
@@ -85,6 +87,7 @@ export class App {
   /** An open sheet lies over everything else. */
   protected readonly covered = computed(() => this.open() && this.sheet());
   private readonly details = viewChild.required<ElementRef<HTMLElement>>('details');
+  private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly injector = inject(Injector);
 
@@ -177,11 +180,14 @@ export class App {
     }
   }
 
-  /** Space plays or pauses and Escape closes the panel, wherever the focus is. */
+  /** Space plays or pauses and Escape closes the panel, unless the algorithm menu needs them. */
   protected onKey(event: KeyboardEvent): void {
     if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement;
     const pressed = event.type === 'keydown' && !event.repeat;
+    const menu = this.menu().nativeElement;
+    if (event.key === ' ' && menu.contains(target)) return;
+    if (event.key === 'Escape' && menu.matches(':popover-open')) return;
     if (event.key === ' ' && !target.matches('[type=text]')) {
       // Stopping both events keeps Space from also pressing the focused button.
       event.preventDefault();
@@ -189,6 +195,10 @@ export class App {
     } else if (event.key === 'Enter' && pressed && target.matches('[type=checkbox]')) {
       // Checkboxes normally answer only to Space.
       target.click();
+    } else if (event.key === 'Enter' && pressed && menu.contains(target)) {
+      // Closing gives the focus back to a button, which would take this Enter as well.
+      event.preventDefault();
+      this.closeMenu();
     } else if (event.key === 'Escape' && pressed && this.open()) {
       this.setOpen(false);
     }
@@ -199,7 +209,11 @@ export class App {
     const [first] = this.selected();
     const rival = first === 'quick' ? 'heap' : 'quick';
     this.selected.set(racing ? [first, rival] : [first]);
-    this.say(racing ? `Pick up to ${MAX_RACERS} algorithms` : '');
+    this.message.set('');
+    // The boxes to tick have to be on the page before the menu can open on them.
+    if (racing) {
+      afterNextRender(() => this.menu().nativeElement.showPopover(), { injector: this.injector });
+    }
   }
 
   protected choose(id: string): void {
@@ -207,6 +221,30 @@ export class App {
     if (!this.racing()) this.selected.set([id]);
     else if (!this.selected().includes(id)) this.selected.update((ids) => [...ids, id]);
     else this.selected.update((ids) => ids.filter((other) => other !== id));
+  }
+
+  /** The menu is above everything on the page, so it has to be put under its button. */
+  protected placeMenu(button: HTMLElement, { style }: HTMLElement): void {
+    const { bottom, right } = button.getBoundingClientRect();
+    style.top = `${bottom + 4}px`;
+    // 21rem wide, and 1rem from either side of the window.
+    style.right = `clamp(1rem, ${document.documentElement.clientWidth - right}px, 100vw - 22rem)`;
+  }
+
+  /** Safari doesn't do this by itself. Closing gives the focus back. */
+  protected focusMenu(): void {
+    // The two boxes ticked at the start of a race are locked, and can't take it.
+    const first = ':popover-open :is([type=radio]:checked, [type=checkbox]:enabled)';
+    this.menu().nativeElement.querySelector<HTMLElement>(first)?.focus();
+  }
+
+  /** One algorithm is one click. A race needs several, and the arrow keys (no detail) move on. */
+  protected onMenuClick({ detail, target }: MouseEvent): void {
+    if (detail && !this.racing() && (target as HTMLElement).closest('.chip')) this.closeMenu();
+  }
+
+  protected closeMenu(): void {
+    this.menu().nativeElement.hidePopover();
   }
 
   /** A race needs at least 2 algorithms and has room for 4. */
