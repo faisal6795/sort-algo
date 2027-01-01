@@ -76,6 +76,8 @@ export class App {
   protected readonly view = signal<'2d' | '3d'>('3d');
   /** What is on the page. Both views are while 3D loads, and while one turns into the other. */
   protected readonly shown = signal<'loading' | 'turning' | '2d' | '3d'>('loading');
+  /** Starts the 3D download now rather than after the first render. */
+  private readonly download3d = import('./history-3d');
   protected readonly tabs = TABS;
   protected readonly tab = signal<(typeof TABS)[number]>('Explain');
   protected readonly open = signal(false);
@@ -135,6 +137,7 @@ export class App {
   protected readonly speedLevel = computed(() => Math.log10(this.player.stepsPerSecond()));
 
   constructor() {
+    this.need3d();
     this.openLink();
     const onHashChange = () => this.openLink();
     addEventListener('hashchange', onHashChange);
@@ -259,12 +262,20 @@ export class App {
   protected toggleView(): void {
     this.view.update((view) => (view === '3d' ? '2d' : '3d'));
     this.shown.set('turning');
+    if (this.view() === '3d') this.need3d();
   }
 
-  protected leave3d(): void {
+  /** Angular doesn't retry a failed download either, so only a reload helps. */
+  private need3d(): void {
+    this.download3d.catch(() =>
+      this.leave3d("3D couldn't load, so here are the flat bars. Reload the page to try again"),
+    );
+  }
+
+  protected leave3d(reason = "This browser can't show 3D, so here are the flat bars"): void {
     this.view.set('2d');
     this.shown.set('2d');
-    this.say("This browser can't show 3D, so here are the flat bars");
+    this.say(reason);
   }
 
   protected setOpen(open: boolean): void {

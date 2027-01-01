@@ -1,6 +1,6 @@
 // Checks what the unit tests can't, in Chrome and in WebKit, Safari's engine: `npm run check:browser`.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit } from 'playwright-core';
 
@@ -44,6 +44,26 @@ const checks = {
       await restored;
     });
     assert.ok(before.equals(await picture(canvas)), 'the picture did not come back');
+  },
+
+  async 'flat bars and a message stand in when 3D cannot download'(page) {
+    // The 3D view is the only script that the page doesn't name up front.
+    const index = readFileSync(`${dist}index.html`, 'utf8');
+    const lazy = readdirSync(dist).filter((file) => file.endsWith('.js') && !index.includes(file));
+    assert.equal(lazy.length, 1, 'expected one script to load later');
+    await page.route(`**/${lazy[0]}`, (route) => route.abort());
+    await page.goto(site);
+    const button = page.getByRole('button', { name: '3D', exact: true });
+    const message = page.getByText("3D couldn't load");
+    await message.waitFor();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
+    assert.ok(await page.locator('.bar').first().isVisible(), 'no flat bars');
+    // Choosing an algorithm clears the message, and asking for 3D again brings it back.
+    await page.getByRole('radio', { name: 'Quick' }).click({ force: true });
+    await message.waitFor({ state: 'detached' });
+    await button.click();
+    await message.waitFor();
+    assert.equal(await button.getAttribute('aria-pressed'), 'false');
   },
 
   async 'the 3D view keeps following the sort after a click'(page) {

@@ -21,6 +21,10 @@ describe('highlight', () => {
     ]);
   });
 
+  it('leaves a variable called from alone', () => {
+    expect(marked('let from = a;', 'js')).toEqual([{ text: 'let', kind: 'word' }]);
+  });
+
   it('reads // as division in Python', () => {
     expect(marked('n // 2  # half', 'py')).toEqual([
       { text: '2', kind: 'number' },

@@ -1,5 +1,5 @@
 // Runs every sample in public/code against known answers: `npm run check:code`.
-// A language whose compiler isn't installed is skipped and named.
+// A language whose compiler isn't installed is skipped and named. In CI that is a failure.
 import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -160,6 +160,7 @@ async function check(language, wrap) {
       if (missing) {
         console.log(`${language}: skipped, its compiler isn't installed`);
         passed = null;
+        if (process.env.CI) failed++;
         break;
       }
       failed++;

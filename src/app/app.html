@@ -317,9 +317,16 @@
             </button>
           }
           <label class="row">
-            Dark theme
+            Theme
             <span class="switch">
-              <input type="checkbox" role="switch" [checked]="dark()" (change)="toggleTheme()" />
+              <!-- A screen reader only says on or off, so there the name says which theme is on. -->
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label="Dark theme"
+                [checked]="dark()"
+                (change)="toggleTheme()"
+              />
               <svg class="line" viewBox="0 0 24 24" aria-hidden="true">
                 <path
                   d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 3v1M12 20v1M3 12h1M20 12h1M5.6 5.6l.7.7M17.7 17.7l.7.7M5.6 18.4l.7-.7M17.7 6.3l.7-.7"

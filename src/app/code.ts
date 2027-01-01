@@ -19,7 +19,7 @@ export const LANGUAGES = [
 ];
 
 const WORDS =
-  'and array as bool break class const constexpr def downTo elif else elseif false final fn for foreach from fun func function i32 if in inout int int32 let loop mut new not number or public range readonly return static step struct true u32 uint32 until ushr usize val var vec void where while xor';
+  'and array as bool break class const constexpr def downTo elif else elseif false final fn for foreach fun func function i32 if in inout int int32 let loop mut new not number or public range readonly return static step struct true u32 uint32 until ushr usize val var vec void where while xor';
 const token = (comment: string) =>
   new RegExp(
     `(?<comment>${comment}.*)|(?<number>\\b\\d\\w*)|(?<word>#include|\\b(?:${WORDS.replaceAll(' ', '|')})\\b)`,
